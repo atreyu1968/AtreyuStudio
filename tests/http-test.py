@@ -1,0 +1,73 @@
+"""Real local HTTP integration test against PHP; no API/network beyond localhost."""
+import urllib.parse
+import json, os, subprocess, tempfile, time, urllib.request, urllib.error, http.cookiejar, socket, zipfile, io, shutil
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+def free():
+    with socket.socket() as s:s.bind(('127.0.0.1',0));return s.getsockname()[1]
+def check(cond,label):
+    if not cond: raise AssertionError(label)
+    print('PASS',label)
+def run(kind):
+    with tempfile.TemporaryDirectory() as t:
+        temp=Path(t);root=temp/'site';shutil.copytree(ROOT/'dist'/('web' if kind=='web' else 'Atreyu/estudio'),root)
+        port=free();host=f'127.0.0.1:{port}';env=os.environ.copy();headers={}
+        cmd=['php','-S',host,'-t',str(root)]
+        if kind=='desktop':
+            data=temp/'library';data.mkdir();sessions=temp/'sessions';sessions.mkdir();env.update(ATREYU_DIR=str(data),ATREYU_LOCAL_ACCESS='1',ATREYU_KEY='integration-test-secret',ATREYU_HOST=host,ATREYU_SESSION_DIR=str(sessions),ATREYU_SHARED='0');headers['X-Atreyu']='integration-test-secret';cmd.append(str(root/'router.php'))
+        log=open(temp/'php.log','w+');server=subprocess.Popen(cmd,cwd=root,env=env,stdout=log,stderr=log)
+        opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        csrf=''
+        def req(action,b=None,form=False,expect=200,raw=False):
+            url=f'http://{host}/api.php?action={action}'
+            h=dict(headers);data=None
+            if b is not None:
+                if form:
+                    data=urllib.parse.urlencode(b).encode();h['Content-Type']='application/x-www-form-urlencoded'
+                else:data=json.dumps(b).encode();h['Content-Type']='application/json'
+                if csrf:h['X-CSRF-Token']=csrf
+            try:r=opener.open(urllib.request.Request(url,data=data,headers=h),timeout=15)
+            except urllib.error.HTTPError as e:r=e
+            body=r.read()
+            if expect is not None and r.code!=expect:raise AssertionError((action,r.code,body[:500]))
+            return body if raw else json.loads(body)
+        try:
+            for i in range(50):
+                try:
+                    status=req('status');break
+                except (OSError,ValueError):time.sleep(.15)
+            else:raise RuntimeError('No inicia PHP')
+            if kind=='web':
+                check(req('creative_list',{},expect=401)['ok']==False,'web requiere sesión')
+                csrf=req('setup',{'username':'integration','password':'Strong-test-only-123'},form=True)['csrf']
+            csrf=req('bootstrap')['csrf']
+            check(req('creative_list',{})['ok'],kind+' acceso creativo')
+            pid=req('creative_new',{'title':'Prueba ficticia','author':'Autor de prueba','target':2,'words':500})['id']
+            def get():return req('creative_get',{'id':pid})['project']
+            def mutate(action,b={},expect=200):
+                return req(action,{'id':pid,'revision':get()['revision'],**b},expect=expect)
+            check(get()['budget']==5,kind+' presupuesto')
+            mutate('creative_plan',{'biblia':'Lisboa, 1943.','escaleta':'Dos capítulos.'})
+            mutate('creative_approve_plan')
+            text='## Capítulo 1\n\nLa llave de latón. '+('Escribió una carta. '*120)
+            mutate('creative_chapter',{'chapter':1,'text':text,'min_words':100})
+            bad=mutate('creative_fact',{'chapter':1,'fact':'Falso','quote':'No existe','kind':'pista'},expect=None)
+            check(not bad['ok'],kind+' rechaza cita falsa')
+            mutate('creative_memory',{'chapter':1,'facts':[{'kind':'pista','fact':'Llave de latón','quote':'La llave de latón.'}]})
+            check(get()['chapters']['1']['memory_reviewed'],kind+' memoria contrastada')
+            mutate('creative_chapter',{'chapter':2,'text':'## Capítulo 2\n\n'+('Una conversación nueva. '*120),'min_words':100})
+            check(len(get()['chapters'])==2,kind+' persistencia')
+            quote=req('creative_quote',{'id':pid,'provider':'openai','model':'test','prompt':'prueba','max_output':8192,'input_rate':1000,'output_rate':1000})
+            check(not quote['quote']['allowed'],kind+' bloqueo presupuesto')
+            check(not mutate('creative_run',{'provider':'openai','model':'test','prompt':'prueba','max_output':8192,'input_rate':1000,'output_rate':1000,'authorize':True},expect=None)['ok'],kind+' sin envío por presupuesto')
+            mutate('creative_approve',{'confirm':'APROBAR'})
+            check(get()['approved'],kind+' congelación')
+            action='export_library_zip' if kind=='web' else 'backup_zip'
+            data=req(action,raw=True)
+            z=zipfile.ZipFile(io.BytesIO(data));db=json.loads(z.read('storage/database.json'))
+            check(pid in db['creative_projects'] and db['admin'] is None,kind+' ZIP conserva novela y excluye credenciales')
+        except Exception:
+            log.seek(0);print(log.read());raise
+        finally:
+            server.terminate();server.wait(timeout=10);log.close()
+for kind in ['web','desktop']:run(kind)
