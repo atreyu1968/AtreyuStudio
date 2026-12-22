@@ -118,14 +118,29 @@ function creative_dispatch(string $action):void{
     }elseif($action==='creative_chapter'){
         if(!$p['plan_approved']||$p['approved'])throw new RuntimeException('Aprueba el plan y mantén la fase creativa abierta.');
         $n=(int)($b['chapter']??0);$text=trim(creative_text($b['text']??'',500000));$min=(int)($b['min_words']??200);
-        if($n<1||$n>$p['target']||$min<100||!preg_match('/^#{1,3}\s+Cap[ií]tulo\s+'.$n.'(?:\D|$)/iu',$text)||creative_count($text)<$min||preg_match('/\[(?:pendiente|continuar|insertar|resumen)\]|\bTODO\b/i',$text)||($n>1&&empty($p['chapters'][$n-1])))throw new RuntimeException('Capítulo incompleto, fuera de secuencia o con marcadores.');
+        if($n<1||$n>$p['target']||($n>1&&empty($p['chapters'][$n-1]['memory_reviewed']))||$min<100||!preg_match('/^#{1,3}\s+Cap[ií]tulo\s+'.$n.'(?:\D|$)/iu',$text)||creative_count($text)<$min||preg_match('/\[(?:pendiente|continuar|insertar|resumen)\]|\bTODO\b/i',$text)||($n>1&&empty($p['chapters'][$n-1])))throw new RuntimeException('Capítulo incompleto, fuera de secuencia o con marcadores.');
         foreach($p['chapters'] as $k=>$v)if((int)$k!==$n&&trim($v['text'])===$text)throw new RuntimeException('Capítulo duplicado.');
         $old=$p['chapters'][$n]??null;
         if($old&&($b['replace']??false)!==true)throw new RuntimeException('Confirma reescritura para conservar versión anterior.');
         $versions=$old['versions']??[];if($old)$versions[]=['text'=>$old['text'],'date'=>$old['date']];
-        $p['chapters'][$n]=['text'=>$text,'words'=>creative_count($text),'date'=>gmdate('c'),'versions'=>$versions];
+        $p['chapters'][$n]=['text'=>$text,'words'=>creative_count($text),'date'=>gmdate('c'),'versions'=>$versions,'memory_reviewed'=>false];
         // Las citas que ya no existen se conservan como incidencias, no como hechos válidos.
         foreach($p['facts'] as &$f)if($f['chapter']===$n)$f['valid']=strpos($text,$f['quote'])!==false;unset($f);
+    }elseif($action==='creative_memory'){
+        $n=(int)($b['chapter']??0);
+        if($p['approved']||!isset($p['chapters'][$n]))throw new RuntimeException('Capítulo no disponible para actualizar memoria.');
+        $facts=$b['facts']??[];
+        if(!is_array($facts)||count($facts)>100)throw new RuntimeException('Registro de hechos no válido.');
+        $new=[];
+        foreach($facts as $f){
+            if(!is_array($f))throw new RuntimeException('Hecho no válido.');
+            $quote=creative_text($f['quote']??'',10000);$fact=trim(creative_text($f['fact']??'',10000));$kind=(string)($f['kind']??'');
+            if(!in_array($kind,['acontecimiento','personaje','cronologia','pista','conocimiento','estilo'],true)||$fact===''||trim($quote)===''||strpos($p['chapters'][$n]['text'],$quote)===false)throw new RuntimeException('La memoria contiene una cita que no coincide exactamente con el texto.');
+            $new[]=['chapter'=>$n,'quote'=>$quote,'fact'=>$fact,'kind'=>$kind,'valid'=>true];
+        }
+        foreach($new as $f){$exists=false;foreach($p['facts'] as $old)if($old['chapter']===$n&&$old['quote']===$f['quote']&&$old['fact']===$f['fact']){$exists=true;break;}if(!$exists)$p['facts'][]=$f;}
+        if(!$new&&($b['confirmed']??false)!==true)throw new RuntimeException('Memoria vacía: requiere revisar manualmente el capítulo.');
+        $p['chapters'][$n]['memory_reviewed']=true;
     }elseif($action==='creative_fact'){
         if($p['approved'])throw new RuntimeException('Manuscrito aprobado; reabre para modificar continuidad.');
         $n=(int)($b['chapter']??0);$quote=creative_text($b['quote']??'',10000);$fact=trim(creative_text($b['fact']??'',10000));$kind=(string)($b['kind']??'');

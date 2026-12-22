@@ -19,11 +19,12 @@ function context(p,n,task='',limit=90000,mode='memory'){
  add('3. Texto original inmediato',recent.map(d=>'[Capítulo '+d.chapter+']\n'+d.text).join('\n\n'),true);
  const facts=(p.facts||[]).filter(f=>f.chapter<n&&chapter[f.chapter]?.text.includes(f.quote));
  add('4. Memoria episódica contrastable',facts.map(f=>'['+f.chapter+'] '+f.kind+': '+f.fact+' — Cita: '+f.quote).join('\n'),true);
+ add('6. Secretos y conocimientos',facts.filter(f=>f.kind==='conocimiento'||f.kind==='pista').map(f=>'Cap. '+f.chapter+': '+f.fact).join('\n'),true);
  if(mode==='summary')return sections.join('');
  const query=task+' '+(p.escaleta||'')+' '+(p.secretos||'')+' '+recent.map(d=>d.text).join(' ');
  const old=before.filter(d=>d.chapter<n-2).flatMap(d=>blocks(d.text).map((text,i)=>({chapter:d.chapter,paragraph:i+1,text})));
  for(const d of score(query,old).filter(d=>d.score>0).slice(0,30))add('5. Texto recuperado: cap. '+d.chapter+' / párrafo '+d.paragraph,d.text);
- add('6. Secretos y conocimientos',facts.filter(f=>f.kind==='conocimiento'||f.kind==='pista').map(f=>'Cap. '+f.chapter+': '+f.fact).join('\n'),true);
+
  add('7. Muestra de voz original',before[0]?blocks(before[0].text).slice(1,4).join('\n\n'):'');
  return sections.join('');
 }

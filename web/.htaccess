@@ -1,0 +1,27 @@
+<IfModule mod_dir.c>
+  DirectoryIndex index.php
+</IfModule>
+
+<FilesMatch "^(config\.php|SimpleZip\.php|MarkdownBook\.php|EpubBuilder\.php|PrintInteriorBuilder\.php)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule mod_access_compat.c>
+    Order Allow,Deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<FilesMatch "\.(log|ini|bak|sql|sqlite|db)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule mod_access_compat.c>
+    Order Allow,Deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<FilesMatch "^(Creative\.php|prompts\.json|\.atreyu-write\.lock|\.creative\.lock)$">
+Require all denied
+</FilesMatch>

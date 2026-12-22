@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import shutil,zipfile,io,hashlib,sys
+ROOT=Path(__file__).resolve().parents[1]
+OUT=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else ROOT/'dist'
+OUT.mkdir(parents=True,exist_ok=True)
+asset_dir=ROOT/'assets-pack';data=b''.join(f.read_bytes() for f in sorted(asset_dir.glob('part-*')))
+assert hashlib.sha256(data).hexdigest()==(asset_dir/'SHA256').read_text().strip(),'Assets corruptos'
+for name,source in [('web',ROOT/'web'),('desktop',ROOT/'desktop'/'estudio')]:
+    target=OUT/name if name=='web' else OUT/'Atreyu'/'estudio'
+    shutil.copytree(source,target,dirs_exist_ok=True)
+    with zipfile.ZipFile(io.BytesIO(data)) as z:z.extractall(target)
+    for f in ['Creative.php','creative-core.js','creative-ui.js','creative.css','prompts.json']:shutil.copyfile(ROOT/'creative'/f,target/f)
+    page=target/'index.php';s=page.read_text();start=s.index('<section id="tab-creative"');end=s.index('</section>',start)+10;page.write_text(s[:start]+(ROOT/'creative'/'creative-panel.html').read_text()+s[end:])
+    if name=='web':
+        (target/'storage').mkdir(exist_ok=True)
+        (target/'storage'/'.htaccess').write_text('Require all denied\n')
+        (target/'storage'/'index.html').write_text('')
+shutil.copytree(ROOT/'desktop'/'fuentes',OUT/'Atreyu'/'fuentes',dirs_exist_ok=True)
+shutil.copyfile(ROOT/'desktop'/'Atreyu.exe.config',OUT/'Atreyu'/'Atreyu.exe.config')
+print('Source trees assembled:',OUT)
