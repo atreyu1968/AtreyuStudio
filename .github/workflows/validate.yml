@@ -45,3 +45,23 @@ jobs:
           path: |
             dist/Atreyu_EPUB_Studio_Setup_3.0.0_RC1_Windows_x64.exe
             dist/Atreyu_EPUB_Studio_3.0.0_RC1_Windows_x64.zip
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, mbstring, zip
+      - run: python3 scripts/assemble.py dist
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ui-real.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-captures
+          path: dist/screenshots
