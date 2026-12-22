@@ -23,7 +23,8 @@ jobs:
       - run: find desktop web -type f -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: python3 scripts/assemble.py dist
       - run: find dist -type f -name '*.php' -print0 | xargs -0 -n1 php -l
-      - run: cd dist/web && zip -qr ../Atreyu_EPUB_Studio_Web_3.0.0_RC1.zip . -x 'storage/*'
+      - run: python3 tests/http-test.py
+      - run: cd dist/web && zip -qr ../Atreyu_EPUB_Studio_Web_3.0.0_RC1.zip .
       - uses: actions/upload-artifact@v4
         with:
           name: web-3.0.0-rc1
