@@ -11,7 +11,7 @@ for name,source in [('web',ROOT/'web'),('desktop',ROOT/'desktop'/'estudio')]:
     shutil.copytree(source,target,dirs_exist_ok=True)
     with zipfile.ZipFile(io.BytesIO(data)) as z:z.extractall(target)
     for f in ['Creative.php','creative-core.js','creative-ui.js','creative.css','prompts.json']:shutil.copyfile(ROOT/'creative'/f,target/f)
-    page=target/'index.php';s=page.read_text();start=s.index('<section id="tab-creative"');end=s.index('</section>',start)+10;page.write_text(s[:start]+(ROOT/'creative'/'creative-panel.html').read_text()+s[end:])
+    page=target/'index.php';s=page.read_text(encoding='utf-8');start=s.index('<section id="tab-creative"');end=s.index('</section>',start)+10;page.write_text(s[:start]+(ROOT/'creative'/'creative-panel.html').read_text(encoding='utf-8')+s[end:],encoding='utf-8')
     if name=='web':
         (target/'storage').mkdir(exist_ok=True)
         (target/'storage'/'.htaccess').write_text('Require all denied\n')
