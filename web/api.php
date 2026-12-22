@@ -46,6 +46,11 @@ try {
     require_once __DIR__."/Creative.php";
     creative_dispatch($action);
     if($action==='export_library_zip'){require_once __DIR__.'/WebLibraryExport.php';web_export_library();}
+    if($action==='restore_library_zip'){
+        if(web_shared())throw new RuntimeException('Desactiva el modo compartido y utiliza una copia local para restaurar.');
+        if($_SERVER['REQUEST_METHOD']!=='POST'||($_POST['confirm']??'')!=='RESTAURAR')throw new RuntimeException('Confirmación de restauración obligatoria.');
+        require_once __DIR__.'/library.php';desktop_import();
+    }
 
     if($action==='bootstrap') {
         $db=load_db();

@@ -45,7 +45,7 @@ Copy-Item "$wv/runtimes/win-x64/native/WebView2Loader.dll" $app
 Push-Location $app
 try {
  $csc="$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
- & $csc /nologo /target:winexe /platform:x64 /optimize+ /win32icon:estudio/assets/favicon.ico /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:Microsoft.Web.WebView2.WinForms.dll /reference:Microsoft.Web.WebView2.Core.dll /out:Atreyu.exe fuentes/Studio.cs fuentes/LibraryLocation.cs fuentes/Updater.cs fuentes/JsonReader.cs
+ & $csc /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$app\estudio\assets\favicon.ico" /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:Microsoft.Web.WebView2.WinForms.dll /reference:Microsoft.Web.WebView2.Core.dll /out:Atreyu.exe "$app\fuentes\Studio.cs" "$app\fuentes\LibraryLocation.cs" "$app\fuentes\Updater.cs" "$app\fuentes\JsonReader.cs"
  if ($LASTEXITCODE) {throw 'Compilación de aplicación falló'}
  $files = Get-ChildItem -File -Recurse | Where-Object Name -ne SHA256.txt | Sort-Object FullName
  $manifest=$files | ForEach-Object { (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()+'  '+$_.FullName.Substring($app.Length+1).Replace('\','/') }
@@ -56,7 +56,7 @@ $payload=Join-Path $OutDir 'Atreyu_EPUB_Studio_3.0.0_RC1_Windows_x64.zip'
 if(Test-Path $payload){Remove-Item $payload}
 [IO.Compression.ZipFile]::CreateFromDirectory($app,$payload,[IO.Compression.CompressionLevel]::Optimal,$true)
 $setup=Join-Path $OutDir 'Atreyu_EPUB_Studio_Setup_3.0.0_RC1_Windows_x64.exe'
-& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$app/estudio/assets/favicon.ico" /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,Atreyu.payload.zip" "/out:$setup" "$app/fuentes/Installer.cs"
+& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$app\estudio\assets\favicon.ico" /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,Atreyu.payload.zip" "/out:$setup" "$app\fuentes\Installer.cs"
 if ($LASTEXITCODE) {throw 'Compilación de instalador falló'}
 $verify=Join-Path $OutDir 'verification-extract'
 if(Test-Path $verify){Remove-Item $verify -Recurse -Force}

@@ -219,7 +219,7 @@ function save_db(array $data): void {
     try {
         if (!flock($fp, LOCK_EX)) throw new RuntimeException('No se pudo bloquear la base de datos.');
         ftruncate($fp, 0);
-        fwrite($fp, $json);
+        if(fwrite($fp, $json)!==strlen($json))throw new RuntimeException("Espacio insuficiente para guardar la biblioteca.");
         fflush($fp);
         flock($fp, LOCK_UN);
     } finally { fclose($fp); }

@@ -59,7 +59,7 @@ function creative_quote(array $p,array $b):array{
 function creative_http(string $url,array $headers,array $payload):array{
     if(!function_exists('curl_init'))throw new RuntimeException('La extensión PHP cURL no está habilitada. Usa modo manual o instala cURL con TLS seguro.');
     $ch=curl_init($url);$json=json_encode($payload,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
-    curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$json,CURLOPT_HTTPHEADER=>$headers,CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>15,CURLOPT_TIMEOUT=>240,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2]);
+    curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$json,CURLOPT_HTTPHEADER=>$headers,CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>15,CURLOPT_TIMEOUT=>240,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_NOPROXY=>'127.0.0.1,localhost']);
     $raw=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
     if(!is_string($raw)||$status<200||$status>=300)throw new RuntimeException('Petición no confirmada (HTTP '.$status.'). Se mantiene la reserva para evitar cargos duplicados.');
     return json_decode($raw,true,128,JSON_THROW_ON_ERROR);
@@ -83,6 +83,39 @@ function creative_call(array $q,string $key):array{
     $charged=is_int($input)&&is_int($output)&&$input>=0&&$output>=0?($input*$q['in']+$output*$q['out'])/1000000:null;
     return ['text'=>$text,'input'=>$input,'output'=>$output,'charged'=>$charged,'finish'=>$finish,'model'=>$r['model']??$q['model'],'usage'=>$r['usage']??null];
 }
+function creative_cos(array $a,array $b):float{
+    if(count($a)!==count($b)||!count($a))throw new RuntimeException('Dimensiones de embeddings incompatibles.');
+    $ab=0.0;$aa=0.0;$bb=0.0;foreach($a as $i=>$v){if(!is_numeric($v)||!is_numeric($b[$i]))throw new RuntimeException('Vector inválido.');$ab+=$v*$b[$i];$aa+=$v*$v;$bb+=$b[$i]*$b[$i];}
+    return ($aa>0&&$bb>0)?$ab/sqrt($aa*$bb):0.0;
+}
+function creative_embed(string $model,array $inputs):array{
+    $r=creative_http('http://127.0.0.1:11434/api/embed',['Content-Type: application/json'],['model'=>$model,'input'=>$inputs,'truncate'=>false]);
+    $vectors=$r['embeddings']??null;
+    if(!is_array($vectors)||count($vectors)!==count($inputs))throw new RuntimeException('Ollama no devolvió todos los embeddings.');
+    return $vectors;
+}
+function creative_semantic(array $p,array $b):array{
+    if(!defined('ATREYU_TRUSTED_DESKTOP')&&getenv('ATREYU_ENABLE_LOCAL_AI')!=='1')throw new RuntimeException('Ollama local no está habilitado en el servidor.');
+    $model=creative_text($b['model']??'',180);$query=creative_text($b['query']??'',12000);$n=(int)($b['chapter']??0);
+    if(!preg_match('~^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,179}$~D',$model)||trim($query)===''||$n<1||$n>$p['target'])throw new RuntimeException('Consulta, modelo local o capítulo inválido.');
+    $docs=[];foreach($p['chapters'] as $k=>$v){if((int)$k>=$n-2)continue;
+        $parts=preg_split('/\n\s*\n/u',trim($v['text']));$chunk='';$start=1;
+        foreach($parts as $i=>$part){if(strlen($chunk)+strlen($part)>2500&&$chunk!==''){$docs[]=['chapter'=>(int)$k,'paragraph'=>$start,'text'=>$chunk];$chunk='';$start=$i+1;}
+            $chunk.=($chunk?'\n\n':'').$part;
+        }
+        if($chunk!=='')$docs[]=['chapter'=>(int)$k,'paragraph'=>$start,'text'=>$chunk];
+    }
+    if(!$docs)return [];
+    if(count($docs)>2000)throw new RuntimeException('El índice supera el límite de esta versión. Usa recuperación léxica o una consulta más acotada.');
+    $q=creative_embed($model,[$query])[0];$cache=STORAGE_DIR.'/tmp/creative-embeddings';
+    if(!is_dir($cache)&&!mkdir($cache,0700,true))throw new RuntimeException('No se pudo crear caché local.');
+    foreach(array_chunk($docs,16,true) as $batch){$missing=[];$keys=[];
+        foreach($batch as $i=>$d){$key=hash('sha256',$model."\0".$d['text']);$keys[$i]=$cache.'/'.$key.'.json';$val=is_file($keys[$i])?json_decode((string)file_get_contents($keys[$i]),true):null;
+            if(is_array($val)&&count($val)===count($q))$docs[$i]['score']=creative_cos($q,$val);else $missing[$i]=$d['text'];}
+        if($missing){$vectors=creative_embed($model,array_values($missing));$j=0;foreach($missing as $i=>$t){$v=$vectors[$j++];$docs[$i]['score']=creative_cos($q,$v);file_put_contents($keys[$i],json_encode($v,JSON_THROW_ON_ERROR),LOCK_EX);@chmod($keys[$i],0600);}}
+    }
+    usort($docs,static function($a,$b){return $b['score']<=>$a['score'];});return array_slice($docs,0,12);
+}
 function creative_dispatch(string $action):void{
     if(strpos($action,'creative_')!==0)return;
     require_auth();check_csrf();
@@ -100,6 +133,7 @@ function creative_dispatch(string $action):void{
     if($action==='creative_new'){$p=creative_new($b);creative_save($db,$p);json_response(['ok'=>true,'id'=>$p['id']]);}
     $p=creative_project($db,(string)($b['id']??''));
     if($action==='creative_get')json_response(['ok'=>true,'project'=>$p,'spent'=>creative_spent($p)]);
+    if($action==='creative_semantic')json_response(['ok'=>true,'passages'=>creative_semantic($p,$b)]);
     if($action==='creative_quote'){$q=creative_quote($p,$b);unset($q['prompt']);json_response(['ok'=>true,'quote'=>$q]);}
     if((int)($b['revision']??-1)!==(int)$p['revision'])json_response(['ok'=>false,'error'=>'El proyecto cambió. Recarga antes de guardar.'],409);
     if($action==='creative_plan'){

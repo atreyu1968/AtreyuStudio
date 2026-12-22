@@ -14,3 +14,5 @@ $p['ledger']=[['reserved'=>5,'charged'=>0.1]];check('conciliación uso',abs(crea
 try{creative_quote($p,array_replace($b,['input_rate'=>0]));throw new RuntimeException('Tarifa cero admitida');}catch(RuntimeException $e){check('tarifa remota cero rechazada',strpos($e->getMessage(),'tarifas')!==false);}
 $q=creative_quote($p,array_replace($b,['provider'=>'ollama']));check('local gratuito',$q['reserved']===0.0);
 check('9 proveedores',count(creative_providers())===9);
+
+check('cosine identical',abs(creative_cos([1,2],[1,2])-1)<0.00001);check('cosine orthogonal',creative_cos([1,0],[0,1])===0.0);

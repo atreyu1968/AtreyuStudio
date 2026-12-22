@@ -66,6 +66,12 @@ def run(kind):
             data=req(action,raw=True)
             z=zipfile.ZipFile(io.BytesIO(data));db=json.loads(z.read('storage/database.json'))
             check(pid in db['creative_projects'] and db['admin'] is None,kind+' ZIP conserva novela y excluye credenciales')
+            boundary='AtreyuTestBoundary123'
+            form=(f'--{boundary}\r\nContent-Disposition: form-data; name="confirm"\r\n\r\nRESTAURAR\r\n--{boundary}\r\nContent-Disposition: form-data; name="backup"; filename="backup.zip"\r\nContent-Type: application/zip\r\n\r\n').encode()+data+f'\r\n--{boundary}--\r\n'.encode()
+            a='restore_library_zip' if kind=='web' else 'restore_zip'
+            rr=opener.open(urllib.request.Request(f'http://{host}/api.php?action={a}',data=form,headers={**headers,'X-CSRF-Token':csrf,'Content-Type':'multipart/form-data; boundary='+boundary}),timeout=20)
+            check(json.loads(rr.read())['ok'] and get()['approved'],kind+' restauración ZIP conserva novela')
+
         except Exception:
             log.seek(0);print(log.read());raise
         finally:

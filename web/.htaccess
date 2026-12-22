@@ -25,3 +25,7 @@
 <FilesMatch "^(Creative\.php|prompts\.json|\.atreyu-write\.lock|\.creative\.lock)$">
 Require all denied
 </FilesMatch>
+
+<FilesMatch "^(library\.php|EditorialFiles\.php|SharedLibrary\.php|WebLibraryExport\.php|web-library-location\.php)$">
+Require all denied
+</FilesMatch>
