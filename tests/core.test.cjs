@@ -15,3 +15,22 @@ assert.equal(prompts.length,37);assert.equal(new Set(prompts.map(v=>v[0])).size,
 assert.match(C.manuscript(p),/## Capítulo 29/);
 assert.match(C.context(JSON.parse(JSON.stringify(p)),30,'llave',90000),/marca azul/);
 console.log('PASS: 15 assertions, retrieval 1→30, missing evidence, chapters, budgeted context, restart, rubric, prompts.');
+
+// Large synthetic fixture: 36 chapters, roughly 100,000 words, 1,000+ facts.
+const large={title:'Prueba de escala',author:'Ficticio',target:37,chapters:{},facts:[],biblia:'Lisboa, 1943. Elena y Alejandro.',escaleta:'Capítulo 37: reaparece el objeto del capítulo 1.'};
+for(let n=1;n<=36;n++){
+ let parts=['## Capítulo '+n];
+ for(let k=0;k<30;k++){
+  const fact=n===1&&k===0?'El relicario de ámbar pertenecía a Inés.':'La oficina registró el documento '+n+'-'+k+'.';
+  const para=fact+' '+('Durante la jornada los funcionarios revisaron sus documentos y aguardaron nuevas instrucciones. ').repeat(8);
+  parts.push(para);large.facts.push({chapter:n,kind:n===1&&k===0?'pista':'acontecimiento',fact,quote:fact,valid:true});
+ }
+ large.chapters[n]={text:parts.join('\n\n'),memory_reviewed:true};
+}
+const total=C.words(C.manuscript(large));assert.ok(total>100000);
+const ctx=C.context(large,37,'¿Quién poseía el relicario de ámbar?',90000);
+assert.ok(ctx.length<=90000);assert.match(ctx,/relicario de ámbar pertenecía a Inés/);assert.match(ctx,/Capítulo 36/);assert.match(ctx,/Capítulo 35/);assert.match(ctx,/hechos visibles/);assert.match(ctx,/Texto recuperado: cap\. 1/);
+large.facts[0].valid=false;
+const cf=C.context(large,37,'relicario de ámbar',90000);
+assert.doesNotMatch(cf,/pista: El relicario/); // original passage remains independently available
+console.log('PASS: synthetic '+total+' words, '+large.facts.length+' facts, bounded context '+ctx.length+' chars, chapter 1→37 evidence.');

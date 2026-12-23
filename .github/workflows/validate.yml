@@ -24,11 +24,15 @@ jobs:
       - run: python3 scripts/assemble.py dist
       - run: find dist -type f -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: python3 tests/http-test.py
-      - run: cd dist/web && zip -qr ../Atreyu_EPUB_Studio_Web_3.0.0_RC1.zip .
+      - run: python3 tests/update-test.py
+      - run: cd dist/web && zip -qr ../Atreyu_EPUB_Studio_Web_3.0.0_RC2.zip .
+      - run: cd dist && sha256sum Atreyu_EPUB_Studio_Web_3.0.0_RC2.zip > SHA256-web.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: web-3.0.0-rc1
-          path: dist/Atreyu_EPUB_Studio_Web_3.0.0_RC1.zip
+          name: web-3.0.0-rc2
+          path: |
+            dist/Atreyu_EPUB_Studio_Web_3.0.0_RC2.zip
+            dist/SHA256-web.txt
   windows:
     runs-on: windows-latest
     steps:
@@ -41,10 +45,10 @@ jobs:
         run: ./scripts/build-windows.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-3.0.0-rc1
+          name: windows-3.0.0-rc2
           path: |
-            dist/Atreyu_EPUB_Studio_Setup_3.0.0_RC1_Windows_x64.exe
-            dist/Atreyu_EPUB_Studio_3.0.0_RC1_Windows_x64.zip
+            dist/Atreyu_EPUB_Studio_Setup_3.0.0_RC2_Windows_x64.exe
+            dist/Atreyu_EPUB_Studio_3.0.0_RC2_Windows_x64.zip
   browser:
     runs-on: ubuntu-latest
     steps:

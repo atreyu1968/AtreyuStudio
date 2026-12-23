@@ -13,18 +13,18 @@ def patch(root,desktop):
         shutil.copyfile(ROOT/'creative'/name,root/name)
     replace('api.php','    require_auth();','    require_auth();\n    require_once __DIR__."/Creative.php";\n    creative_dispatch($action);')
     # The first eligible require_auth is the standalone request-wide gate.
-    replace('config.php',"const APP_VERSION = '"+('2.2.0-desktop' if desktop else '1.6.7-cpanel')+"';","const APP_VERSION = '"+('3.0.0-rc1-desktop' if desktop else '3.0.0-rc1-cpanel')+"';")
+    replace('config.php',"const APP_VERSION = '"+('2.2.0-desktop' if desktop else '1.6.7-cpanel')+"';","const APP_VERSION = '"+('3.0.0-rc2-desktop' if desktop else '3.0.0-rc2-cpanel')+"';")
     # Serialize database-changing requests across sessions using the same lock.
     # No lock on status/asset requests to avoid lock contention.
     replace('api.php','    require_once __DIR__."/Creative.php";','    if ($_SERVER["REQUEST_METHOD"] === "POST") {\n        $writer = fopen(LIBRARY_BASE."/.atreyu-write.lock", "c");\n        if (!$writer || !flock($writer, LOCK_EX)) throw new RuntimeException("Biblioteca ocupada.");\n        register_shutdown_function(static function() use ($writer) { flock($writer, LOCK_UN); fclose($writer); });\n    }\n    require_once __DIR__."/Creative.php";')
-    replace('index.php','</head>','<link rel="stylesheet" href="creative.css?v=3.0.0-rc1"></head>')
+    replace('index.php','</head>','<link rel="stylesheet" href="creative.css?v=3.0.0-rc2"></head>')
     replace('index.php','<nav class="tabs">','<nav class="tabs"><button type="button" data-tab="creative" title="Estudio creativo"><span>Estudio creativo</span></button>')
     replace('index.php','<section class="tab-panel active"',(ROOT/'creative/creative-panel.html').read_text()+'\n<section class="tab-panel active"')
-    replace('index.php','</body>','<script src="creative-core.js?v=3.0.0-rc1"></script><script src="creative-ui.js?v=3.0.0-rc1"></script></body>')
+    replace('index.php','</body>','<script src="creative-core.js?v=3.0.0-rc2"></script><script src="creative-ui.js?v=3.0.0-rc2"></script></body>')
     if desktop:
         replace('router.php','desktop\\.(?:js|css)','desktop\\.(?:js|css)|creative(?:-core|-ui)?\\.(?:js|css)')
     else:
         f=root/'.htaccess';f.write_text(f.read_text()+'\n<FilesMatch "^(Creative\\.php|prompts\\.json|\\.atreyu-write\\.lock|\\.creative\\.lock)$">\nRequire all denied\n</FilesMatch>\n')
-        replace('index.php','cPanel Edition · v1.6.5','cPanel Edition · 3.0 RC1')
+        replace('index.php','cPanel Edition · v1.6.5','cPanel Edition · 3.0 RC2')
 if __name__=='__main__':
     patch(sys.argv[1],sys.argv[2]=='desktop')

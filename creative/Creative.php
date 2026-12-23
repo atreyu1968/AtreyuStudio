@@ -54,7 +54,7 @@ function creative_quote(array $p,array $b):array{
     $upper=strlen($prompt)+2048;
     $reserved=ceil((($upper*$in+$max*$out)/1000000)*1000000)/1000000;
     $spent=creative_spent($p);
-    return compact('provider','model','prompt','max','in','out','upper','reserved','spent')+['remaining'=>max(0,(float)$p['budget']-$spent),'allowed'=>$spent+$reserved<=(float)$p['budget']+1e-9];
+    return compact('provider','model','prompt','max','in','out','upper','reserved','spent')+['remaining'=>max(0,min(5.0,(float)$p['budget'])-$spent),'allowed'=>creative_local($provider)||$spent+$reserved<=min(5.0,(float)$p['budget'])+1e-9];
 }
 function creative_http(string $url,array $headers,array $payload):array{
     if(!function_exists('curl_init'))throw new RuntimeException('La extensión PHP cURL no está habilitada. Usa modo manual o instala cURL con TLS seguro.');
@@ -101,7 +101,7 @@ function creative_semantic(array $p,array $b):array{
     $docs=[];foreach($p['chapters'] as $k=>$v){if((int)$k>=$n-2)continue;
         $parts=preg_split('/\n\s*\n/u',trim($v['text']));$chunk='';$start=1;
         foreach($parts as $i=>$part){if(strlen($chunk)+strlen($part)>2500&&$chunk!==''){$docs[]=['chapter'=>(int)$k,'paragraph'=>$start,'text'=>$chunk];$chunk='';$start=$i+1;}
-            $chunk.=($chunk?'\n\n':'').$part;
+            $chunk.=($chunk?"\n\n":'').$part;
         }
         if($chunk!=='')$docs[]=['chapter'=>(int)$k,'paragraph'=>$start,'text'=>$chunk];
     }
@@ -115,6 +115,15 @@ function creative_semantic(array $p,array $b):array{
         if($missing){$vectors=creative_embed($model,array_values($missing));$j=0;foreach($missing as $i=>$t){$v=$vectors[$j++];$docs[$i]['score']=creative_cos($q,$v);file_put_contents($keys[$i],json_encode($v,JSON_THROW_ON_ERROR),LOCK_EX);@chmod($keys[$i],0600);}}
     }
     usort($docs,static function($a,$b){return $b['score']<=>$a['score'];});return array_slice($docs,0,12);
+}
+// Revisar una fuente previa invalida la continuidad dependiente sin borrar texto ni versiones.
+function creative_ready_before(array $p,int $chapter):bool{
+    for($i=1;$i<$chapter;$i++)if(empty($p['chapters'][$i]['memory_reviewed'])||!empty($p['chapters'][$i]['continuity_stale']))return false;
+    return true;
+}
+function creative_invalidate_after(array &$p,int $chapter):void{
+    foreach($p['chapters'] as $k=>&$v)if((int)$k>$chapter){$v['memory_reviewed']=false;$v['continuity_stale']=true;}unset($v);
+    foreach($p['facts'] as &$f)if($f['chapter']>$chapter)$f['valid']=false;unset($f);
 }
 function creative_dispatch(string $action):void{
     if(strpos($action,'creative_')!==0)return;
@@ -132,13 +141,26 @@ function creative_dispatch(string $action):void{
     }
     if($action==='creative_new'){$p=creative_new($b);creative_save($db,$p);json_response(['ok'=>true,'id'=>$p['id']]);}
     $p=creative_project($db,(string)($b['id']??''));
-    if($action==='creative_get')json_response(['ok'=>true,'project'=>$p,'spent'=>creative_spent($p)]);
+    if($action==='creative_get'){
+        $public=$p;foreach($public['benchmark'] as &$row)unset($row['model']);unset($row);
+        usort($public['benchmark'],static function($a,$b){return strcmp($a['code'],$b['code']);});
+        json_response(['ok'=>true,'project'=>$public,'spent'=>creative_spent($p)]);
+    }
+    if($action==='creative_reveal'){
+        if(($b['confirm']??'')!=='REVELAR')throw new RuntimeException('Confirmación de revelación obligatoria.');
+        $rows=[];foreach($p['benchmark'] as $row){
+            if(!$row['scores'])throw new RuntimeException('Evalúa todos los candidatos antes de revelar los modelos.');
+            $rows[]=['code'=>$row['code'],'model'=>$row['model'],'test'=>$row['test'],'scores'=>$row['scores'],'prompt_sha256'=>$row['prompt_sha256']??null];
+        }
+        json_response(['ok'=>true,'results'=>$rows]);
+    }
     if($action==='creative_semantic')json_response(['ok'=>true,'passages'=>creative_semantic($p,$b)]);
     if($action==='creative_quote'){$q=creative_quote($p,$b);unset($q['prompt']);json_response(['ok'=>true,'quote'=>$q]);}
     if((int)($b['revision']??-1)!==(int)$p['revision'])json_response(['ok'=>false,'error'=>'El proyecto cambió. Recarga antes de guardar.'],409);
     if($action==='creative_plan'){
         if($p['approved']||$p['plan_approved'])throw new RuntimeException('Plan congelado. Reabre de forma expresa.');
-        foreach(creative_fields() as $f)$p[$f]=creative_text($b[$f]??'',250000);
+        $changed=false;foreach(creative_fields() as $f){$value=creative_text($b[$f]??'',250000);if($p[$f]!==$value)$changed=true;$p[$f]=$value;}
+        if($changed&&$p['chapters'])creative_invalidate_after($p,0);
     }elseif($action==='creative_approve_plan'){
         if(!$p['biblia']||!$p['escaleta'])throw new RuntimeException('Completa biblia y escaleta antes de aprobar.');
         $p['plan_approved']=true;
@@ -146,23 +168,25 @@ function creative_dispatch(string $action):void{
         if(($b['confirm']??'')!=='REABRIR')throw new RuntimeException('Confirmación obligatoria.');
         $p['approved']=false;$p['plan_approved']=false;
     }elseif($action==='creative_approve'){
-        for($i=1;$i<=$p['target'];$i++)if(empty($p['chapters'][$i]))throw new RuntimeException('Faltan capítulos completos.');
+        for($i=1;$i<=$p['target'];$i++)if(empty($p['chapters'][$i])||empty($p['chapters'][$i]['memory_reviewed'])||!empty($p['chapters'][$i]['continuity_stale']))throw new RuntimeException('Faltan capítulos completos o revisión de continuidad del capítulo '.$i.'.');
+        if(!$p['plan_approved'])throw new RuntimeException('Aprueba el plan antes del manuscrito.');
         if(($b['confirm']??'')!=='APROBAR')throw new RuntimeException('Confirmación obligatoria.');
         $p['approved']=true;$p['approval_at']=gmdate('c');
     }elseif($action==='creative_chapter'){
         if(!$p['plan_approved']||$p['approved'])throw new RuntimeException('Aprueba el plan y mantén la fase creativa abierta.');
         $n=(int)($b['chapter']??0);$text=trim(creative_text($b['text']??'',500000));$min=(int)($b['min_words']??200);
-        if($n<1||$n>$p['target']||($n>1&&empty($p['chapters'][$n-1]['memory_reviewed']))||$min<100||!preg_match('/^#{1,3}\s+Cap[ií]tulo\s+'.$n.'(?:\D|$)/iu',$text)||creative_count($text)<$min||preg_match('/\[(?:pendiente|continuar|insertar|resumen)\]|\bTODO\b/i',$text)||($n>1&&empty($p['chapters'][$n-1])))throw new RuntimeException('Capítulo incompleto, fuera de secuencia o con marcadores.');
+        if($n<1||$n>$p['target']||!creative_ready_before($p,$n)||$min<100||!preg_match('/^#{1,3}\s+Cap[ií]tulo\s+'.$n.'(?:\D|$)/iu',$text)||creative_count($text)<$min||preg_match('/\[(?:pendiente|continuar|insertar|resumen)\]|\bTODO\b/i',$text)||($n>1&&empty($p['chapters'][$n-1])))throw new RuntimeException('Capítulo incompleto, fuera de secuencia o con marcadores.');
         foreach($p['chapters'] as $k=>$v)if((int)$k!==$n&&trim($v['text'])===$text)throw new RuntimeException('Capítulo duplicado.');
         $old=$p['chapters'][$n]??null;
         if($old&&($b['replace']??false)!==true)throw new RuntimeException('Confirma reescritura para conservar versión anterior.');
         $versions=$old['versions']??[];if($old)$versions[]=['text'=>$old['text'],'date'=>$old['date']];
-        $p['chapters'][$n]=['text'=>$text,'words'=>creative_count($text),'date'=>gmdate('c'),'versions'=>$versions,'memory_reviewed'=>false];
+        $p['chapters'][$n]=['text'=>$text,'words'=>creative_count($text),'date'=>gmdate('c'),'versions'=>$versions,'memory_reviewed'=>false,'continuity_stale'=>false];
+        if($old)creative_invalidate_after($p,$n);
         // Las citas que ya no existen se conservan como incidencias, no como hechos válidos.
-        foreach($p['facts'] as &$f)if($f['chapter']===$n)$f['valid']=strpos($text,$f['quote'])!==false;unset($f);
+        foreach($p['facts'] as &$f)if($f['chapter']===$n)$f['valid']=($f['valid']??true)&&strpos($text,$f['quote'])!==false;unset($f);
     }elseif($action==='creative_memory'){
         $n=(int)($b['chapter']??0);
-        if($p['approved']||!isset($p['chapters'][$n]))throw new RuntimeException('Capítulo no disponible para actualizar memoria.');
+        if($p['approved']||!$p['plan_approved']||!isset($p['chapters'][$n])||!creative_ready_before($p,$n))throw new RuntimeException('Capítulo no disponible para actualizar memoria.');
         $facts=$b['facts']??[];
         if(!is_array($facts)||count($facts)>100)throw new RuntimeException('Registro de hechos no válido.');
         $new=[];
@@ -172,9 +196,10 @@ function creative_dispatch(string $action):void{
             if(!in_array($kind,['acontecimiento','personaje','cronologia','pista','conocimiento','estilo'],true)||$fact===''||trim($quote)===''||strpos($p['chapters'][$n]['text'],$quote)===false)throw new RuntimeException('La memoria contiene una cita que no coincide exactamente con el texto.');
             $new[]=['chapter'=>$n,'quote'=>$quote,'fact'=>$fact,'kind'=>$kind,'valid'=>true];
         }
-        foreach($new as $f){$exists=false;foreach($p['facts'] as $old)if($old['chapter']===$n&&$old['quote']===$f['quote']&&$old['fact']===$f['fact']){$exists=true;break;}if(!$exists)$p['facts'][]=$f;}
+        foreach($new as $f){$exists=false;foreach($p['facts'] as &$old)if($old['chapter']===$n&&$old['quote']===$f['quote']&&$old['fact']===$f['fact']){$exists=true;$old['valid']=true;break;}unset($old);if(!$exists)$p['facts'][]=$f;}
         if(!$new&&($b['confirmed']??false)!==true)throw new RuntimeException('Memoria vacía: requiere revisar manualmente el capítulo.');
-        $p['chapters'][$n]['memory_reviewed']=true;
+        if(!empty($p['chapters'][$n]['continuity_stale'])&&($b['confirmed']??false)!==true)throw new RuntimeException('La reescritura requiere revisión humana explícita de este capítulo dependiente.');
+        $p['chapters'][$n]['memory_reviewed']=true;$p['chapters'][$n]['continuity_stale']=false;
     }elseif($action==='creative_fact'){
         if($p['approved'])throw new RuntimeException('Manuscrito aprobado; reabre para modificar continuidad.');
         $n=(int)($b['chapter']??0);$quote=creative_text($b['quote']??'',10000);$fact=trim(creative_text($b['fact']??'',10000));$kind=(string)($b['kind']??'');
@@ -185,7 +210,9 @@ function creative_dispatch(string $action):void{
     }elseif($action==='creative_benchmark'){
         $text=creative_text($b['text']??'',500000);$label=creative_text($b['model']??'',180);$test=creative_text($b['test']??'',80);
         if(trim($text)===''||trim($label)==='')throw new RuntimeException('Faltan texto o modelo.');
-        $p['benchmark'][]=['code'=>bin2hex(random_bytes(5)),'test'=>$test,'model'=>$label,'text'=>$text,'scores'=>[]];
+        $prompt=creative_text($b['prompt']??'',1500000);
+        if(trim($prompt)==='')throw new RuntimeException('Prepara el prompt de prueba antes de registrar un candidato.');
+        $p['benchmark'][]=['code'=>bin2hex(random_bytes(5)),'test'=>$test,'model'=>$label,'text'=>$text,'scores'=>[],'prompt_sha256'=>hash('sha256',$prompt)];
     }elseif($action==='creative_score'){
         $code=(string)($b['code']??'');$values=$b['scores']??[];$weights=[15,15,10,10,10,10,10,10,5,5];$total=0;
         if(!is_array($values)||count($values)!==10)throw new RuntimeException('Se requieren diez notas.');
@@ -193,7 +220,7 @@ function creative_dispatch(string $action):void{
         $found=false;foreach($p['benchmark'] as &$row)if($row['code']===$code){$row['scores'][]=['values'=>$values,'total'=>$total,'note'=>creative_text($b['note']??'',5000)];$found=true;}unset($row);
         if(!$found)throw new RuntimeException('Código no válido.');
     }elseif($action==='creative_budget'){
-        $budget=creative_rate($b['budget']??null);if($budget<creative_spent($p)||$budget>1000)throw new RuntimeException('Límite inferior al consumo o superior a 1000 EUR.');
+        $budget=creative_rate($b['budget']??null);if($budget<creative_spent($p)||$budget>5)throw new RuntimeException('Límite inferior al consumo o superior a 5 EUR.');
         $p['budget']=$budget;
     }elseif($action==='creative_run'){
         $q=creative_quote($p,$b);

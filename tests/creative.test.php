@@ -16,3 +16,8 @@ $q=creative_quote($p,array_replace($b,['provider'=>'ollama']));check('local grat
 check('9 proveedores',count(creative_providers())===9);
 
 check('cosine identical',abs(creative_cos([1,2],[1,2])-1)<0.00001);check('cosine orthogonal',creative_cos([1,0],[0,1])===0.0);
+
+$p['ledger']=[];$p['budget']=20;
+$q=creative_quote($p,array_replace($b,['input_rate'=>1000,'output_rate'=>1000]));check('legacy budget clamped to 5',!$q['allowed']);
+$p['chapters']=[1=>['memory_reviewed'=>true],2=>['memory_reviewed'=>true],3=>['memory_reviewed'=>true]];$p['facts']=[['chapter'=>2,'valid'=>true]];
+creative_invalidate_after($p,1);check('dependent continuity invalidated',!creative_ready_before($p,4)&&$p['chapters'][2]['continuity_stale']&&!$p['facts'][0]['valid']);

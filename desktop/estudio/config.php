@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 const APP_NAME = 'Atreyu EPUB Studio';
-const APP_VERSION = '3.0.0-rc1-desktop';
+const APP_VERSION = '3.0.0-rc2-desktop';
 define('LIBRARY_BASE', getenv('ATREYU_DIR'));
 define('STORAGE_DIR', LIBRARY_BASE . '/storage');
 define('DATA_FILE', STORAGE_DIR . '/database.json');
