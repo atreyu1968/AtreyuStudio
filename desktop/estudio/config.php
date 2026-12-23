@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/SharedGuard.php';
 
 const APP_NAME = 'Atreyu EPUB Studio';
-const APP_VERSION = '3.0.0-rc4-desktop';
+const APP_VERSION = '3.0.0-rc5-desktop';
 define('LIBRARY_BASE', getenv('ATREYU_DIR'));
 define('STORAGE_DIR', LIBRARY_BASE . '/storage');
 define('DATA_FILE', STORAGE_DIR . '/database.json');

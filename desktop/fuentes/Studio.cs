@@ -13,7 +13,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly:System.Reflection.AssemblyTitle("Atreyu EPUB Studio")]
 [assembly:System.Reflection.AssemblyProduct("Atreyu EPUB Studio · Escritorio")]
-[assembly:System.Reflection.AssemblyVersion("3.0.0.4")]
+[assembly:System.Reflection.AssemblyVersion("3.0.0.5")]
 class Studio : Form {
     static readonly string root = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string work = LibraryLocation.Profile;
@@ -41,7 +41,7 @@ class Studio : Form {
         Application.SetCompatibleTextRenderingDefault(false);
         try {
             if(args.Length>0&&args[0]=="--biblioteca"){using(LibraryLocation.LockLocal())if(LibraryLocation.Configure(null))MessageBox.Show("Ubicación guardada. Abre Atreyu EPUB Studio. Si usas Drive, espera a que sincronice.","Atreyu");return;}
-            using(var f=new Studio()){Application.Run(f);if(!String.IsNullOrEmpty(f.updateAfterClose)){Process.Start(f.updateAfterClose);return;}if(f.configureAfterClose)using(LibraryLocation.LockLocal())if(LibraryLocation.Configure(null))MessageBox.Show("Ubicación guardada. Abre Atreyu EPUB Studio. Si usas Drive, espera a que sincronice.","Atreyu");}
+            using(var f=new Studio()){Application.Run(f);if(!String.IsNullOrEmpty(f.updateAfterClose)){Process.Start(new ProcessStartInfo(f.updateAfterClose){WorkingDirectory=Path.GetDirectoryName(f.updateAfterClose),UseShellExecute=true});return;}if(f.configureAfterClose)using(LibraryLocation.LockLocal())if(LibraryLocation.Configure(null))MessageBox.Show("Ubicación guardada. Abre Atreyu EPUB Studio. Si usas Drive, espera a que sincronice.","Atreyu");}
         }
         catch(Exception e) { MessageBox.Show(e.Message,"Atreyu EPUB Studio"); }
     }

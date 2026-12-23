@@ -29,13 +29,13 @@ jobs:
       - run: python3 tests/local-benchmark-test.py
       - run: command -v pdfinfo >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - run: python3 tests/editorial-test.py
-      - run: cd dist/web && zip -qr ../Atreyu_EPUB_Studio_Web_3.0.0_RC4.zip .
-      - run: cd dist && sha256sum Atreyu_EPUB_Studio_Web_3.0.0_RC4.zip > SHA256-web.txt
+      - run: cd dist/web && zip -qr ../Atreyu_EPUB_Studio_Web_3.0.0_RC5.zip .
+      - run: cd dist && sha256sum Atreyu_EPUB_Studio_Web_3.0.0_RC5.zip > SHA256-web.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: web-3.0.0-rc4
+          name: web-3.0.0-rc5
           path: |
-            dist/Atreyu_EPUB_Studio_Web_3.0.0_RC4.zip
+            dist/Atreyu_EPUB_Studio_Web_3.0.0_RC5.zip
             dist/SHA256-web.txt
   windows:
     runs-on: windows-latest
@@ -49,10 +49,10 @@ jobs:
         run: ./scripts/build-windows.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-3.0.0-rc4
+          name: windows-3.0.0-rc5
           path: |
-            dist/Atreyu_EPUB_Studio_Setup_3.0.0_RC4_Windows_x64.exe
-            dist/Atreyu_EPUB_Studio_3.0.0_RC4_Windows_x64.zip
+            dist/Atreyu_EPUB_Studio_Setup_3.0.0_RC5_Windows_x64.exe
+            dist/Atreyu_EPUB_Studio_3.0.0_RC5_Windows_x64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: update-bridge-2.2.3
@@ -94,51 +94,33 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: windows-3.0.0-rc4
+          name: windows-3.0.0-rc5
           path: release/windows
       - uses: actions/download-artifact@v4
         with:
-          name: web-3.0.0-rc4
+          name: web-3.0.0-rc5
           path: release/web
-      - uses: actions/download-artifact@v4
-        with:
-          name: update-bridge-2.2.3
-          path: release/bridge
-      - name: Publish verifiable RC and the legacy updater bridge
+      - name: Publish verified RC5
         shell: bash
         run: |
           set -euo pipefail
-          CAND=v3.0.0-rc4
-          BRIDGE=v2.2.3
-          candidate="release/windows/Atreyu_EPUB_Studio_Setup_3.0.0_RC4_Windows_x64.exe"
-          bridge="release/bridge/Atreyu_EPUB_Studio_Setup_2.2.3_Windows_x64.exe"
-          # Never overwrite an existing published release.
-          if gh release view "$CAND" >/dev/null 2>&1 || gh release view "$BRIDGE" >/dev/null 2>&1; then
-            echo "Release already exists; refusing to replace assets." >&2; exit 1
+          CAND=v3.0.0-rc5
+          if gh release view "$CAND" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite." >&2; exit 1
           fi
           (cd release/windows && sha256sum *.exe *.zip > SHA256-windows.txt)
-          (cd release/bridge && sha256sum Atreyu_EPUB_Studio_Setup_2.2.3_Windows_x64.exe > SHA256-bridge.txt)
-          gh release create "$CAND" --target "$GITHUB_SHA" --draft --prerelease --title "Atreyu EPUB Studio 3.0 RC4" --notes "Candidata de pruebas. Instalador Windows, ZIP portable y paquete web. Revisión del canal de actualizaciones; conserva biblioteca y configuración. No es una versión estable. Sin firma digital." release/windows/* release/web/*
-          # Verify API digest from uploaded release asset before exposing it.
-          check_digest() {
-            local tag="$1" path="$2" expected name actual id
+          gh release create "$CAND" --target "$GITHUB_SHA" --draft --prerelease --title "Atreyu EPUB Studio 3.0 RC5" --notes "Instalador corregido: espera la liberación de archivos y procesos Windows, reintento seguro, conservación de versión anterior. Pruebas reales de bloqueos en Windows. El puente 2.2.3 sigue siendo compatible. Candidata de pruebas, no estable; sin firma digital." release/windows/* release/web/*
+          id="$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name == \"$CAND\") | .id")"
+          test -n "$id"
+          for path in release/windows/* release/web/*; do
             expected="sha256:$(sha256sum "$path" | cut -d' ' -f1)"
             name="$(basename "$path")"
-            id="$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name == \"$tag\") | .id")"
             actual="$(gh api "repos/$GH_REPO/releases/$id" --jq ".assets[] | select(.name == \"$name\") | .digest")"
             test "$actual" = "$expected"
-          }
-          check_digest "$CAND" "$candidate"
-          cand_id="$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name == \"$CAND\") | .id")"
-          gh api -X PATCH "repos/$GH_REPO/releases/$cand_id" -F draft=false -F prerelease=true --jq .html_url
-          gh release create "$BRIDGE" --target "$GITHUB_SHA" --draft --title "Atreyu 2.2.3 — puente de actualización" --notes "Puente independiente compatible con el actualizador 2.2.x. No sustituye tu instalación por sí mismo: permite descargar, verificar y abrir el instalador candidato 3.0 previa confirmación. Sin firma digital." "$bridge" release/bridge/SHA256-bridge.txt
-          check_digest "$BRIDGE" "$bridge"
-          bridge_id="$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name == \"$BRIDGE\") | .id")"
-          gh api -X PATCH "repos/$GH_REPO/releases/$bridge_id" -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
-          # Confirm both published entries, including the exact old endpoint.
-          gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name' | grep -Fx "$BRIDGE"
-          gh api "repos/$GH_REPO/releases/tags/$CAND" --jq '.prerelease' | grep -Fx true
-          echo "Release channel published."
+          done
+          gh api -X PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=true --jq .html_url
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v2.2.3
+          test "$(gh api "repos/$GH_REPO/releases/tags/$CAND" --jq .draft)" = false
   verify-live-updates:
     needs: publish-updates
     runs-on: windows-latest

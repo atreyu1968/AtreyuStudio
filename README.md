@@ -1,4 +1,4 @@
-# Atreyu EPUB Studio 3.0 — Creative & Editorial Suite (RC4)
+# Atreyu EPUB Studio 3.0 — Creative & Editorial Suite (RC5)
 Candidato de desarrollo, no versión estable. Bases reales recuperadas: escritorio 2.2.1 y cPanel 1.6.3 con parches 1.6.4, 1.6.5 y 1.6.7.
 
 ## Compilación y actualización
@@ -8,7 +8,7 @@ Candidato de desarrollo, no versión estable. Bases reales recuperadas: escritor
 - Para cPanel con shell y Python 3.11+: extrae el artefacto web y conserva el ZIP interior. Cierra sesiones y desactiva el uso compartido; revisa copias y permisos. Ejecuta `python3 scripts/update-web.py paquete.zip /ruta/sitio /ruta/privada/copias --sha256 HASH_VERIFICADO` para comprobar; añade `--apply` sólo tras verificar el hash obtenido separadamente de GitHub. Preserva storage, montaje Drive, configuración personalizada y credenciales. No sustituir .htaccess ni configuración de seguridad personalizados sin revisión. Requiere PHP 8 con zip, mbstring y cURL para API.
 - Las bibliotecas se guardan en la ruta previa y las nuevas novelas en una clave aditiva creative_projects del catálogo JSON. Evita abrir versiones diferentes sobre la misma biblioteca y no edites simultáneamente desde Drive. No se incluye ninguna biblioteca, clave ni original privado.
 
-## Funcionalidad RC4
+## Funcionalidad RC5
 37 prompts, ficha narrativa, escritura de capítulos secuenciales, bloques API con extracción de citas, evidencia literal, contexto inmediato y recuperación léxica ponderada y búsqueda semántica local opcional mediante embeddings de Ollama (requiere modelo local instalado), registro de memoria, versiones de capítulos, aprobación humana, banco de benchmark manual, consola API con nueve proveedores, presupuesto máximo de 5 EUR y objetivo 3 EUR, integración con los generadores EPUB/PDF existentes. La API ofrece una reserva según tarifas máximas manualmente confirmadas; no garantiza facturación exacta ni presupuestos del proveedor. Las claves no se persisten, pueden proceder de variables ATREYU_API_PROVEEDOR. En web, los proveedores locales sólo están permitidos si ATREYU_ENABLE_LOCAL_AI=1. No se efectúan llamadas API de pago en las pruebas.
 
 ### Cambios RC2
@@ -36,3 +36,10 @@ RC1 compiló Windows, superó extracción, pruebas HTTP y navegador. RC2 añade 
 - El puente estable 2.2.3 es una utilidad independiente para el actualizador anterior: no sustituye la instalación de Atreyu. Una vez descargado desde 2.2.x y ejecutado, busca una candidata 3.0, solicita autorización, verifica su descarga y permite abrir el instalador normal. La propia candidata RC4 también reconoce el canal de candidatas en una consulta manual; no las anuncia automáticamente como versiones estables.
 - Las publicaciones se crean sólo tras las comprobaciones del flujo completo y un commit explícito [publish-updates]. El instalador de la candidata y el puente se publican por separado y se verifica su digest antes de hacerlos públicos. Una prueba Windows posterior utiliza el código original de actualización 2.2 (sólo renombrada la clase), descarga realmente el puente y prueba la descarga de la RC sin instalarla. No se sobrescriben publicaciones existentes.
 - El puente y el instalador no tienen firma Authenticode. El SHA-256 verifica integridad del archivo publicado, no sustituye la firma del editor ni la evaluación de seguridad de Windows. La instalación efectiva requiere confirmación del usuario y copia de seguridad de la biblioteca antes de migrar.
+
+## RC5 — reparación del instalador Windows
+
+- Espera hasta 30 segundos si la instalación anterior sigue bloqueada, informa de procesos Atreyu/PHP detectados en esa carpeta y permite reintentar sin cerrar procesos a la fuerza.
+- Libera el directorio de trabajo heredado al iniciar desde una versión anterior. Descarga y ejecuta el instalador fuera de la carpeta del programa.
+- Mantiene la instalación anterior como copia y revierte si no puede activar la nueva. La biblioteca y su ubicación no se cambian.
+- Pruebas automatizadas con bloqueo real de directorio Windows, bloqueo persistente, liberación retardada y nueva instalación.
