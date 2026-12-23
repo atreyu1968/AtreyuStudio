@@ -85,6 +85,9 @@ def run(kind):
             for c in candidates:mutate('creative_score',{'code':c['code'],'scores':[8]*10})
             reveal=mutate('creative_reveal',{'confirm':'REVELAR'})['results']
             check({x['model'] for x in reveal}=={'modelo-ficticio-A','modelo-ficticio-B'},kind+' revelación expresa después de evaluar')
+            preview=mutate('creative_bench_preview',{'strategy':'memory'})['preview']
+            check(preview['evidence']==5 and preview['evidence_total']==5,kind+' synthetic benchmark preview')
+            check(not mutate('creative_bench_local',{'provider':'openai','model':'test','strategy':'memory','authorize':True},expect=None)['ok'],kind+' remote benchmark forbidden')
             action='export_library_zip' if kind=='web' else 'backup_zip'
             data=req(action,raw=True)
             z=zipfile.ZipFile(io.BytesIO(data));db=json.loads(z.read('storage/database.json'))

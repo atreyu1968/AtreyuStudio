@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/config.php';
 require_once __DIR__.'/SimpleZip.php';
 require_once __DIR__.'/MarkdownBook.php';
+require_once __DIR__.'/EditorialPreflight.php';
 
 final class EpubBuilder {
     private array $lang;
@@ -227,6 +228,10 @@ CSS;
         $zip->save($outputPath);
 
         $report=$this->validate($outputPath,count($sectionFiles),(bool)$coverItem);
+        $independent=epub_preflight($outputPath,$this->mode);
+        $report['independent']=$independent;$report['ok']=$report['ok']&&$independent['ok'];
+        $report['errors']=array_merge($report['errors'],$independent['errors']);
+        if(!$report['ok']){@unlink($outputPath);throw new RuntimeException('EPUB no válido: '.implode(' · ',$report['errors']));}
         return ['uuid'=>$this->uuid,'sections'=>count($sectionFiles),'report'=>$report,'filename'=>basename($outputPath)];
     }
 

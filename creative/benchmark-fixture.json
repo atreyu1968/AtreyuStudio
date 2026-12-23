@@ -1,0 +1,17 @@
+{
+  "version": "continuidad-1",
+  "facts": [
+    {"chapter":1,"kind":"pista","fact":"El relicario de ámbar pertenecía a Inés.","quote":"El relicario de ámbar pertenecía a Inés."},
+    {"chapter":3,"kind":"conocimiento","fact":"Solo Elena sabía que el mensajero se llamaba Darío.","quote":"Solo Elena sabía que el mensajero se llamaba Darío."},
+    {"chapter":7,"kind":"cronologia","fact":"La cita del puente era el 14 de marzo de 1943.","quote":"La cita del puente era el 14 de marzo de 1943."},
+    {"chapter":12,"kind":"pista","fact":"El telegrama llevaba el código LUNA-47.","quote":"El telegrama llevaba el código LUNA-47."},
+    {"chapter":18,"kind":"acontecimiento","fact":"El mapa se guardó bajo la tercera baldosa.","quote":"El mapa se guardó bajo la tercera baldosa."}
+  ],
+  "questions": [
+    {"id":"q1","question":"¿A quién pertenecía el relicario de ámbar?","answer":"Inés","chapter":1},
+    {"id":"q2","question":"¿Quién era la única persona que conocía el nombre del mensajero?","answer":"Elena","chapter":3},
+    {"id":"q3","question":"¿Qué fecha tenía la cita del puente?","answer":"14 de marzo de 1943","chapter":7},
+    {"id":"q4","question":"¿Qué código llevaba el telegrama?","answer":"LUNA-47","chapter":12},
+    {"id":"q5","question":"¿Dónde se guardó el mapa?","answer":"bajo la tercera baldosa","chapter":18}
+  ]
+}

@@ -36,8 +36,8 @@ with zipfile.ZipFile(a.package) as z:
                 if os.path.exists(tmp):os.unlink(tmp)
         # Preserve administrator custom directives. Add minimal access protection if not present.
         ht=site/'.htaccess';old=ht.read_text(encoding='utf-8') if ht.exists() else ''
-        marker='# ATREYU CREATIVE 3.0 RC1'
-        if marker not in old:ht.write_text(old+'\n'+marker+'\n<FilesMatch "^(Creative\\.php|prompts\\.json|library\\.php|EditorialFiles\\.php|SharedLibrary\\.php|WebLibraryExport\\.php|web-library-location\\.php|\\.atreyu-write\\.lock|\\.creative\\.lock)$">\nRequire all denied\n</FilesMatch>\n',encoding='utf-8')
+        marker='# ATREYU CREATIVE 3.0 RC3'
+        if marker not in old:ht.write_text(old+'\n'+marker+'\n<FilesMatch "^(Creative\\.php|LocalBenchmark\\.php|EditorialPreflight\\.php|benchmark-fixture\\.json|prompts\\.json|library\\.php|EditorialFiles\\.php|SharedLibrary\\.php|WebLibraryExport\\.php|web-library-location\\.php|\\.atreyu-write\\.lock|\\.creative\\.lock)$">\nRequire all denied\n</FilesMatch>\n',encoding='utf-8')
     except Exception:
         for n in reversed(applied):
             original=target/n

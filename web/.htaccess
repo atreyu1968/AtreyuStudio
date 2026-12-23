@@ -22,7 +22,7 @@
   </IfModule>
 </FilesMatch>
 
-<FilesMatch "^(Creative\.php|prompts\.json|\.atreyu-write\.lock|\.creative\.lock)$">
+<FilesMatch "^(Creative\.php|LocalBenchmark\.php|EditorialPreflight\.php|benchmark-fixture\.json|prompts\.json|\.atreyu-write\.lock|\.creative\.lock)$">
 Require all denied
 </FilesMatch>
 

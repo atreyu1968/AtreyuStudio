@@ -17,6 +17,10 @@ require_once __DIR__.'/PrintPublications.php';
 $action=$_GET['action'] ?? $_POST['action'] ?? '';
 
 try {
+    // Lecturas pueden activar migraciones: serializar también bootstrap/status y exportación.
+    $writer = fopen(LIBRARY_BASE."/.atreyu-write.lock", "c");
+    if (!$writer || !flock($writer, LOCK_EX)) throw new RuntimeException("Biblioteca ocupada.");
+    register_shutdown_function(static function() use ($writer) { flock($writer, LOCK_UN); fclose($writer); });
     if($action==='status') {
         $admin=web_credentials();
         json_response(['ok'=>true,'setup'=>!empty($admin),'authenticated'=>!empty($_SESSION['authenticated'])&&web_lease_ok(),'version'=>APP_VERSION]);
@@ -38,11 +42,6 @@ try {
     if($action==='logout') { require_auth(); check_csrf(); web_lease_release(); session_destroy(); json_response(['ok'=>true]); }
 
     require_auth();
-    if ($_SERVER["REQUEST_METHOD"] === "POST") {
-        $writer = fopen(LIBRARY_BASE."/.atreyu-write.lock", "c");
-        if (!$writer || !flock($writer, LOCK_EX)) throw new RuntimeException("Biblioteca ocupada.");
-        register_shutdown_function(static function() use ($writer) { flock($writer, LOCK_UN); fclose($writer); });
-    }
     require_once __DIR__."/Creative.php";
     creative_dispatch($action);
     if($action==='export_library_zip'){require_once __DIR__.'/WebLibraryExport.php';web_export_library();}

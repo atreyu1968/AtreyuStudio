@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 // Entry point is the existing authenticated API. No direct endpoint.
+require_once __DIR__.'/LocalBenchmark.php';
 function creative_providers(): array {
     return [
         'openai'=>['https://api.openai.com/v1/chat/completions','max_completion_tokens'],
@@ -155,9 +156,14 @@ function creative_dispatch(string $action):void{
         json_response(['ok'=>true,'results'=>$rows]);
     }
     if($action==='creative_semantic')json_response(['ok'=>true,'passages'=>creative_semantic($p,$b)]);
+    if($action==='creative_bench_preview'){
+        $prepared=bench_prompt($b);unset($prepared['prompt']);json_response(['ok'=>true,'preview'=>$prepared]);
+    }
     if($action==='creative_quote'){$q=creative_quote($p,$b);unset($q['prompt']);json_response(['ok'=>true,'quote'=>$q]);}
     if((int)($b['revision']??-1)!==(int)$p['revision'])json_response(['ok'=>false,'error'=>'El proyecto cambió. Recarga antes de guardar.'],409);
-    if($action==='creative_plan'){
+    if($action==='creative_bench_local'){
+        $r=bench_local_run($b);$p['local_benchmarks'][]=$r;creative_save($db,$p);json_response(['ok'=>true,'result'=>$r]);
+    }elseif($action==='creative_plan'){
         if($p['approved']||$p['plan_approved'])throw new RuntimeException('Plan congelado. Reabre de forma expresa.');
         $changed=false;foreach(creative_fields() as $f){$value=creative_text($b[$f]??'',250000);if($p[$f]!==$value)$changed=true;$p[$f]=$value;}
         if($changed&&$p['chapters'])creative_invalidate_after($p,0);

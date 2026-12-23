@@ -29,6 +29,18 @@ async function getPort(){const s=net.createServer();await new Promise(r=>s.liste
     await page.locator('[data-cr=memory]').click();await page.locator('#crFact').fill('Llave de latón');await page.locator('#crQuote').fill('La llave de latón.');await page.locator('#crSaveFact').click();await page.waitForFunction(()=>document.querySelector('#crFacts').textContent.includes('Llave de latón'));
     page.once('dialog',d=>d.accept());await page.locator('#crReviewMemory').click();await page.waitForFunction(()=>document.querySelector('#crMessage').textContent==='Operación completada.');
     await page.reload();await page.locator('#appView').waitFor({state:'visible'});await page.locator('[data-tab=creative]').click();await page.waitForFunction(()=>document.querySelector('#crProgress').textContent.startsWith('1 /'));
+    await page.locator('[data-cr=bench]').click();await page.locator('#crBenchPreview').click();
+    await page.waitForFunction(()=>document.querySelector('#crLabPreview').textContent.includes('lexical: 5/5'));
+    // Actual canvas export using a synthetic cover asset served by the production browser.
+    await page.route('**/api.php?action=download_print_package_cover&id=fixture-cover',route=>route.fulfill({path:path.join(root,'assets/atreyu-logo.png'),contentType:'image/png'}));
+    const cover=await page.evaluate(async()=>{
+      const pkg={id:'fixture-cover',front_cover:'test',title:'El expediente ficticio',author:'Autor de prueba',publisher:'Atreyu',page_count:100,paper:'cream',finish:'matte',book_review:'Una sinopsis ficticia de continuidad.',paperback:{available:true,spine_mm:6.35,cover_width_mm:317.5,cover_height_mm:234.95,px_width:3750,px_height:2775,spine_text_allowed:true},hardcover:{available:true,spine_mm:11.15,cover_width_mm:355.95,cover_height_mm:264.6,px_width:4205,px_height:3126,wrap_mm:15,hinge_mm:10}};
+      const ebook=await AtPrintTools.compose(pkg,'ebook'),paper=await AtPrintTools.compose(pkg,'paperback'),hard=await AtPrintTools.compose(pkg,'hardcover');
+      return {ebook:Array.from(ebook.data),paper:Array.from(paper.data),hard:Array.from(hard.data),dossier:AtPrintTools.dossier(pkg),sizes:[ebook.width,ebook.height,paper.width,paper.height,hard.width,hard.height]};
+    });
+    assert.deepEqual(cover.sizes,[1600,2560,3750,2775,4205,3126]);assert.match(cover.dossier,/Tapa dura/);
+    fs.writeFileSync('dist/screenshots/'+type+'-ebook.jpg',Buffer.from(cover.ebook));fs.writeFileSync('dist/screenshots/'+type+'-paperback.pdf',Buffer.from(cover.paper));fs.writeFileSync('dist/screenshots/'+type+'-hardcover.pdf',Buffer.from(cover.hard));fs.writeFileSync('dist/screenshots/'+type+'-dossier.md',cover.dossier);
+    console.log('PASS '+type+' real browser cover exports and automatic benchmark preview');
     await page.screenshot({path:'dist/screenshots/'+type+'-1366.png'});
     await page.setViewportSize({width:800,height:580});await page.screenshot({path:'dist/screenshots/'+type+'-800.png'});
     assert.deepEqual(errors,[]);console.log('PASS '+type+' UI: acceso, proyecto, canon, prompt, escritura, memoria, recuperación y capturas.');

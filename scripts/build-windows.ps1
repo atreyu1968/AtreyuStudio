@@ -32,7 +32,7 @@ curl.cainfo="cacert.pem"
 Invoke-WebRequest -Uri 'https://curl.se/ca/cacert.pem' -OutFile "$motor/cacert.pem"
 Push-Location $motor
 try {
- & "./php.exe" -c "./php.ini" -r 'exit(extension_loaded("curl") && extension_loaded("mbstring") && extension_loaded("zip") ? 0 : 1);'
+ & "./php.exe" -c "./php.ini" -r 'exit(extension_loaded("curl") && extension_loaded("mbstring") && extension_loaded("zip") && extension_loaded("dom") ? 0 : 1);'
  if ($LASTEXITCODE) {throw 'Motor PHP incompleto'}
 } finally {Pop-Location}
 $nuget = "$OutDir/nuget"
@@ -52,11 +52,11 @@ try {
  $manifest | Set-Content SHA256.txt -Encoding UTF8
 } finally {Pop-Location}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$payload=Join-Path $OutDir 'Atreyu_EPUB_Studio_3.0.0_RC2_Windows_x64.zip'
+$payload=Join-Path $OutDir 'Atreyu_EPUB_Studio_3.0.0_RC3_Windows_x64.zip'
 if(Test-Path $payload){Remove-Item $payload}
 python -c 'import pathlib,zipfile,sys; p=pathlib.Path(sys.argv[1]); z=zipfile.ZipFile(sys.argv[2],"w",zipfile.ZIP_DEFLATED); [z.write(f,"Atreyu/"+f.relative_to(p).as_posix()) for f in p.rglob("*") if f.is_file()]; z.close()' $app $payload
 if ($LASTEXITCODE) {throw 'No se pudo crear ZIP'}
-$setup=Join-Path $OutDir 'Atreyu_EPUB_Studio_Setup_3.0.0_RC2_Windows_x64.exe'
+$setup=Join-Path $OutDir 'Atreyu_EPUB_Studio_Setup_3.0.0_RC3_Windows_x64.exe'
 & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$app\estudio\assets\favicon.ico" /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,Atreyu.payload.zip" "/out:$setup" "$app\fuentes\Installer.cs" "$app\fuentes\LibraryLocation.cs"
 if ($LASTEXITCODE) {throw 'Compilación de instalador falló'}
 $verify=Join-Path $OutDir 'verification-extract'

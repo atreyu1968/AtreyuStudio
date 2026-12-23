@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 const APP_NAME = 'Atreyu EPUB Studio';
-const APP_VERSION = '3.0.0-rc2-desktop';
+const APP_VERSION = '3.0.0-rc3-desktop';
 define('LIBRARY_BASE', getenv('ATREYU_DIR'));
 define('STORAGE_DIR', LIBRARY_BASE . '/storage');
 define('DATA_FILE', STORAGE_DIR . '/database.json');
@@ -68,7 +68,8 @@ function ensure_storage(): void {
 
 function initial_database(): array {
     return [
-        'meta'=>['version'=>APP_VERSION,'created_at'=>gmdate('c')],
+        'meta'=>['version'=>APP_VERSION,'created_at'=>gmdate('c'),'creative_schema'=>3],
+        'creative_projects'=>[],
         'admin'=>null,
         'settings'=>['default_year'=>(int)date('Y'),'save_manuscript'=>true],
         'publishers'=>[[
@@ -93,6 +94,20 @@ function initial_database(): array {
     ];
 }
 
+// Before the first additive schema/version migration, retain the exact previous catalogue.
+function migration_snapshot(string $raw):void {
+    $dir=STORAGE_DIR.'/backups/migrations';
+    if(!is_dir($dir)&&!mkdir($dir,0700,true)&&!is_dir($dir))throw new RuntimeException('No se pudo crear copia de migración.');
+    $hash=hash('sha256',$raw);$path=$dir.'/'.$hash.'.json';
+    if(is_file($path)){if(hash_file('sha256',$path)!==$hash)throw new RuntimeException('Copia de migración dañada.');return;}
+    $tmp=tempnam($dir,'migration-');
+    if($tmp===false)throw new RuntimeException('No se pudo reservar copia de migración.');
+    try{
+        if(file_put_contents($tmp,$raw,LOCK_EX)!==strlen($raw)||hash_file('sha256',$tmp)!==$hash)throw new RuntimeException('No se pudo verificar la copia previa a migración.');
+        @chmod($tmp,0600);
+        if(!rename($tmp,$path))throw new RuntimeException('No se pudo activar la copia previa a migración.');
+    }finally{if(is_file($tmp))@unlink($tmp);}
+}
 function load_db(): array {
     ensure_storage();
     if (!file_exists(DATA_FILE)) {
@@ -193,6 +208,8 @@ function load_db(): array {
             $changed = true;
         }
     }
+    if(!array_key_exists('creative_projects',$data)){$data['creative_projects']=[];$changed=true;}
+    elseif(!is_array($data['creative_projects']))throw new RuntimeException('Catálogo creativo dañado. No se modificará.');
     if (!isset($data['meta']) || !is_array($data['meta'])) {
         $data['meta'] = [];
         $changed = true;
@@ -202,7 +219,10 @@ function load_db(): array {
         $data['meta']['updated_at'] = gmdate('c');
         $changed = true;
     }
+    if(($data['meta']['creative_schema']??0)>3)throw new RuntimeException('Biblioteca de una versión posterior. Actualiza Atreyu.');
+    if(($data['meta']['creative_schema']??0)!==3){$data['meta']['creative_schema']=3;$changed=true;}
     if ($changed) {
+        migration_snapshot((string)$raw);
         save_db($data);
     }
     return $data;

@@ -15,7 +15,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: curl, mbstring, zip
+          extensions: curl, mbstring, zip, dom
       - run: node tests/core.test.cjs
       - run: node --check creative/creative-ui.js
       - run: php -l creative/Creative.php
@@ -25,13 +25,16 @@ jobs:
       - run: find dist -type f -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: python3 tests/http-test.py
       - run: python3 tests/update-test.py
-      - run: cd dist/web && zip -qr ../Atreyu_EPUB_Studio_Web_3.0.0_RC2.zip .
-      - run: cd dist && sha256sum Atreyu_EPUB_Studio_Web_3.0.0_RC2.zip > SHA256-web.txt
+      - run: python3 tests/local-benchmark-test.py
+      - run: command -v pdfinfo >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+      - run: python3 tests/editorial-test.py
+      - run: cd dist/web && zip -qr ../Atreyu_EPUB_Studio_Web_3.0.0_RC3.zip .
+      - run: cd dist && sha256sum Atreyu_EPUB_Studio_Web_3.0.0_RC3.zip > SHA256-web.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: web-3.0.0-rc2
+          name: web-3.0.0-rc3
           path: |
-            dist/Atreyu_EPUB_Studio_Web_3.0.0_RC2.zip
+            dist/Atreyu_EPUB_Studio_Web_3.0.0_RC3.zip
             dist/SHA256-web.txt
   windows:
     runs-on: windows-latest
@@ -40,15 +43,15 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: curl, mbstring, zip
+          extensions: curl, mbstring, zip, dom
       - shell: pwsh
         run: ./scripts/build-windows.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-3.0.0-rc2
+          name: windows-3.0.0-rc3
           path: |
-            dist/Atreyu_EPUB_Studio_Setup_3.0.0_RC2_Windows_x64.exe
-            dist/Atreyu_EPUB_Studio_3.0.0_RC2_Windows_x64.zip
+            dist/Atreyu_EPUB_Studio_Setup_3.0.0_RC3_Windows_x64.exe
+            dist/Atreyu_EPUB_Studio_3.0.0_RC3_Windows_x64.zip
   browser:
     runs-on: ubuntu-latest
     steps:
@@ -59,7 +62,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: curl, mbstring, zip
+          extensions: curl, mbstring, zip, dom
       - run: python3 scripts/assemble.py dist
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium

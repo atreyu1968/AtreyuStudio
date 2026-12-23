@@ -1,4 +1,4 @@
-(()=>{'use strict';const C=AtCreative,$=id=>document.getElementById(id);let p=null,meta=null,busy=false,last='',stop=false;
+(()=>{'use strict';const C=AtCreative,$=id=>document.getElementById(id);let p=null,meta=null,busy=false,last='',stop=false,labStop=false;
 const msg=(s,e=false)=>{$('crMessage').textContent=s;$('crMessage').classList.toggle('error',e)};
 const call=async(action,body={})=>{const r=await fetch('api.php?action=creative_'+action,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf},body:JSON.stringify(body)});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Error de servidor');return d};
 const withP=(b={})=>({id:p.id,revision:p.revision,...b});
@@ -19,7 +19,7 @@ $('crSavePlan').disabled=p.plan_approved;$('crApprovePlan').disabled=p.plan_appr
 const facts=$('crFacts');facts.replaceChildren();for(const f of p.facts)details(facts,'Cap. '+f.chapter+' · '+f.kind+(f.valid===false?' · EVIDENCIA PENDIENTE / INVALIDADA':''),f.fact+'\n\n'+f.quote);
 const reports=$('crReports');reports.replaceChildren();for(const r of [...p.reports].reverse())details(reports,r.date+' · '+r.prompt,r.text);
 const ledger=$('crLedger');ledger.replaceChildren();for(const l of [...p.ledger].reverse())line(ledger,l.date+' | '+l.provider+' '+l.model+' | '+l.status+' | '+Number(l.charged??l.reserved).toFixed(6)+' € | '+(l.input??'—')+'/'+(l.output??'—')+' tokens');
-const cand=$('crCandidate'),cv=cand.value;cand.replaceChildren();for(const r of p.benchmark)option(cand,r.code,r.code+' · '+r.test);if(cv)cand.value=cv;showCandidate();$('crResults').replaceChildren()}
+const cand=$('crCandidate'),cv=cand.value;cand.replaceChildren();for(const r of p.benchmark)option(cand,r.code,r.code+' · '+r.test);if(cv)cand.value=cv;showCandidate();$('crResults').replaceChildren();renderLab()}
 async function mutate(action,b={}){await call(action,withP(b));await open(p.id,true)}
 function pendingBefore(n){for(let i=1;i<n;i++)if(!p.chapters[i]?.memory_reviewed||p.chapters[i]?.continuity_stale)return i;return null}
 function showChapter(){const n=+$('crChapter').value,v=p?.chapters[n];$('crChapterText').value=v?.text||'';$('crChapterInfo').textContent=v?v.words+' palabras · '+(v.versions?.length||0)+' versiones anteriores · '+(v.continuity_stale?'CONTINUIDAD PENDIENTE DE REVISIÓN HUMANA':v.memory_reviewed?'memoria actualizada':'memoria pendiente'):'Capítulo pendiente';$('crChapterText').readOnly=p?.approved||false}
@@ -67,5 +67,12 @@ click('crTestPrompt',async()=>{const fixed='El último telegrama. Lisboa, 1943. 
 click('crBenchAdd',async()=>{await mutate('benchmark',{test:$('crTest').value,model:$('crBenchModel').value,text:$('crBenchText').value||$('crResult').value,prompt:$('crPrompt').value});$('crBenchModel').value='';$('crBenchText').value='';$('crResult').value='';});
 click('crScore',()=>{const vals=rubric.map((_,i)=>$('crScore'+i).value);if(vals.some(x=>x===''))throw Error('Completa las diez puntuaciones.');return mutate('score',{code:$('crCandidate').value,scores:vals.map(Number),note:$('crBenchNote').value})});
 click('crReveal',async()=>{if(!confirm('¿Revelar los modelos de todos los candidatos ya evaluados?'))return;const r=await call('reveal',withP({confirm:'REVELAR'}));const box=$('crResults');box.replaceChildren();for(const x of r.results)line(box,x.code+' | '+x.model+' | '+x.test+' | '+(x.scores.reduce((a,s)=>a+s.total,0)/x.scores.length).toFixed(2)+' | Prompt: '+(x.prompt_sha256?.slice(0,12)||'sin huella histórica'));});
+function renderLab(){const box=$('crLabResults');box.replaceChildren();for(const r of [...(p?.local_benchmarks||[])].reverse())details(box,r.strategy+' · '+r.model+' · '+r.score.correct+'/'+r.score.total+' · '+r.context_chars+' caracteres · '+r.milliseconds+' ms',JSON.stringify(r,null,2))}
+function labStrategies(){return ['recent','full','memory','lexical',...($('crLocalEmbed').value.trim()?['semantic']:[])]}
+const labConfig=()=>({provider:$('crLocalProvider').value,model:$('crLocalModel').value.trim(),embedding_model:$('crLocalEmbed').value.trim()});
+click('crBenchPreview',async()=>{const box=$('crLabPreview');box.replaceChildren();for(const strategy of labStrategies()){const r=(await call('bench_preview',withP({...labConfig(),strategy}))).preview;line(box,r.strategy+': '+r.evidence+'/'+r.evidence_total+' citas presentes · '+r.context_chars+' caracteres');}});
+$('crBenchStop').onclick=()=>{labStop=true;msg('La comparación se detendrá al terminar la petición local actual.')};
+click('crBenchLocal',async()=>{const config=labConfig();if(!config.model)throw Error('Indica el modelo local instalado.');if(!confirm('¿Ejecutar pruebas exclusivamente contra '+config.provider+' en este equipo o servidor? No se enviará tu novela.'))return;labStop=false;for(const strategy of labStrategies()){if(labStop)break;msg('Prueba local: '+strategy+'…');await call('bench_local',withP({...config,strategy,authorize:true}));await open(p.id,true)}msg(labStop?'Comparación detenida.':'Comparación terminada. Los resultados se han guardado.');});
+click('crBenchDownload',async()=>download('Benchmark_Atreyu_local.json',JSON.stringify(p.local_benchmarks||[],null,2),'application/json'));
 document.querySelector('[data-tab="creative"]').addEventListener('click',()=>act(list));pane('plan');
 })();

@@ -24,6 +24,10 @@ if($localAccess && empty($_SESSION['authenticated'])){
 }
 
 try {
+    // Lecturas pueden activar migraciones: serializar también bootstrap/status y exportación.
+    $writer = fopen(LIBRARY_BASE."/.atreyu-write.lock", "c");
+    if (!$writer || !flock($writer, LOCK_EX)) throw new RuntimeException("Biblioteca ocupada.");
+    register_shutdown_function(static function() use ($writer) { flock($writer, LOCK_UN); fclose($writer); });
     foreach(['id','project_id','build_id'] as $key)if(isset($_POST[$key])&&!preg_match('/^[a-zA-Z0-9_-]{0,96}$/D',(string)$_POST[$key]))throw new RuntimeException('Identificador no válido.');
     if($action==='status') {
         $db=load_db();
@@ -46,11 +50,6 @@ try {
     if($action==='logout') { require_auth(); check_csrf(); session_destroy(); json_response(['ok'=>true]); }
 
     require_auth();
-    if ($_SERVER["REQUEST_METHOD"] === "POST") {
-        $writer = fopen(LIBRARY_BASE."/.atreyu-write.lock", "c");
-        if (!$writer || !flock($writer, LOCK_EX)) throw new RuntimeException("Biblioteca ocupada.");
-        register_shutdown_function(static function() use ($writer) { flock($writer, LOCK_UN); fclose($writer); });
-    }
     require_once __DIR__."/Creative.php";
     creative_dispatch($action);
     require_once __DIR__.'/library.php';
