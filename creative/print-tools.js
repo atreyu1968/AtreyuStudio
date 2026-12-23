@@ -47,12 +47,12 @@ async function compose(pkg,format,color='#182332'){
   if((format==='hardcover'||d.spine_text_allowed)&&spine>55){ctx.save();ctx.translate(mid,h/2);ctx.rotate(Math.PI/2);ctx.fillStyle='#f8f6f0';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.min(46,Math.floor(spine*.52))+'px Georgia';ctx.fillText(pkg.title+' · '+pkg.author,0,0,h-2*edge-80);ctx.restore()}
  }
  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('No se pudo codificar la cubierta.')),'image/jpeg',.95));const jpeg=new Uint8Array(await blob.arrayBuffer());
- return ebook?{data:jpeg,type:'image/jpeg',extension:'.jpg',width:w,height:h}:{data:pdfFromJpeg(jpeg,w,h,d.cover_width_mm,d.cover_height_mm),type:'application/pdf',extension:'.pdf',width:w,height:h};
+ const warning=img.width<1600||img.height<2400?'La imagen original tiene '+img.width+' × '+img.height+' px; la ampliación no añade detalle. Revisa resolución efectiva.':'';return ebook?{data:jpeg,type:'image/jpeg',extension:'.jpg',width:w,height:h,warning}:{data:pdfFromJpeg(jpeg,w,h,d.cover_width_mm,d.cover_height_mm),type:'application/pdf',extension:'.pdf',width:w,height:h,warning};
  }finally{img.close()}
 }
 function attach(pkg,container){if(!container)return;const box=document.createElement('div');box.className='cr-actions';const status=document.createElement('p');status.className='hint';status.textContent='Composición local: borrador dimensional; comprueba resolución, zonas seguras, color y plantilla KDP antes de publicar.';
- const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=async()=>{b.disabled=true;try{await fn();status.textContent='Archivo preparado. Comprueba el borrador antes de publicar.'}catch(e){status.textContent=e.message;}finally{b.disabled=false}};box.append(b)};
- for(const [type,label] of [['ebook','Portada eBook JPG'],['paperback','Cubierta blanda PDF'],['hardcover','Cubierta dura PDF']])if(pkg.front_cover&&(type==='ebook'||pkg[type]?.available))button(label,async()=>{const r=await compose(pkg,type);download(pkg.title+' - '+type+' - BORRADOR'+r.extension,r.data,r.type)});
+ const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=async()=>{b.disabled=true;try{const warning=await fn();status.textContent='Archivo preparado. Comprueba el borrador antes de publicar. '+(warning||'')}catch(e){status.textContent=e.message;}finally{b.disabled=false}};box.append(b)};
+ for(const [type,label] of [['ebook','Portada eBook JPG'],['paperback','Cubierta blanda PDF'],['hardcover','Cubierta dura PDF']])if(pkg.front_cover&&(type==='ebook'||pkg[type]?.available))button(label,async()=>{const r=await compose(pkg,type);download(pkg.title+' - '+type+' - BORRADOR'+r.extension,r.data,r.type);return r.warning});
  button('Dossier KDP (Markdown)',()=>download(pkg.title+' - Dossier KDP.md',dossier(pkg),'text/markdown'));
  container.append(box,status);
 }

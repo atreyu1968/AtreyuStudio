@@ -9,7 +9,7 @@ header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-in
 header('Referrer-Policy: no-referrer');
 header('Cache-Control: no-store');
 $path=explode('?',$_SERVER['REQUEST_URI'],2)[0];
-if($path==='/ready'){echo extension_loaded('mbstring')&&extension_loaded('zip')?'Atreyu-ready':'error';exit;}
+if($path==='/ready'){echo extension_loaded('mbstring')&&extension_loaded('zip')&&extension_loaded('dom')?'Atreyu-ready':'error';exit;}
 if($path==='/'){require __DIR__.'/index.php';exit;}
 if($path==='/api.php'){
     if(getenv('ATREYU_SHARED')==='1'){
@@ -25,7 +25,7 @@ if($path==='/api.php'){
     if(getenv('ATREYU_LOCAL_ACCESS')==='1')define('ATREYU_TRUSTED_DESKTOP',true);
     require __DIR__.'/api.php';exit;
 }
-if(preg_match('~^/(?:app\.(?:js|css)|desktop\.(?:js|css)|creative(?:-core|-ui)?\.(?:js|css)|assets/[a-zA-Z0-9_-]+\.(?:png|ico|svg)|samples/ejemplo\.md)$~D',$path)&&is_file(__DIR__.$path)){
+if(preg_match('~^/(?:app\.(?:js|css)|desktop\.(?:js|css)|creative(?:-core|-ui)?\.(?:js|css)|print-tools\.js|assets/[a-zA-Z0-9_-]+\.(?:png|ico|svg)|samples/ejemplo\.md)$~D',$path)&&is_file(__DIR__.$path)){
     $types=['js'=>'text/javascript','css'=>'text/css','png'=>'image/png','svg'=>'image/svg+xml','ico'=>'image/x-icon','md'=>'text/plain'];
     header('Content-Type: '.$types[pathinfo($path,PATHINFO_EXTENSION)]);readfile(__DIR__.$path);exit;
 }
