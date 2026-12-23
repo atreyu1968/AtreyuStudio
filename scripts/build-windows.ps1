@@ -75,7 +75,7 @@ if ($LASTEXITCODE) {throw 'Compilación de las pruebas de actualización falló'
 if ($LASTEXITCODE) {throw 'Pruebas del actualizador fallaron'}
 # Exercise the exact installer with its real embedded payload and real Windows locks.
 $installerTests=Join-Path $OutDir 'Atreyu_InstallerTests.exe'
-& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:exe /platform:x64 /main:InstallerTests /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,Atreyu.payload.zip" "/out:$installerTests" "$root/tests/InstallerTests.cs" "$app/fuentes/Installer.cs" "$app/fuentes/LibraryLocation.cs"
+& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:exe /platform:x64 /main:InstallerTests /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,Atreyu.payload.zip" "/out:$installerTests" "$root\tests\InstallerTests.cs" "$app\fuentes\Installer.cs" "$app\fuentes\LibraryLocation.cs"
 if ($LASTEXITCODE) {throw 'Compilación de las pruebas de instalación falló'}
 & $installerTests
 if ($LASTEXITCODE) {throw 'Pruebas de bloqueo y actualización fallaron'}
