@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/SharedGuard.php';
 // Optional server-side filesystem mount. No Google token is stored in the catalogue.
 function web_shared_root(): string {
     $root=trim((string)getenv('ATREYU_WEB_LIBRARY_ROOT'));
@@ -24,6 +25,7 @@ function web_lease_file(): string {return LIBRARY_BASE.'/ATREYU-BIBLIOTECA-EN-US
 function web_lease_acquire(): void {
     if(!web_shared())return;
     if(!empty($_SESSION['web_lease'])&&web_lease_ok())return;
+    if(shared_conflict_exists(LIBRARY_BASE))throw new RuntimeException('Biblioteca compartida no disponible o con posible conflicto. Revisa Drive.');
     foreach(glob(STORAGE_DIR.'/database*.json')?:[] as $p)if(basename($p)!=='database.json')throw new RuntimeException('Se ha detectado una posible copia en conflicto de database.json. Revisa Drive.');
     if(glob(LIBRARY_BASE.'/ATREYU-BIBLIOTECA-EN-USO*'))throw new RuntimeException('La biblioteca compartida figura en uso. Cierra Atreyu en el otro equipo y espera a que Drive se sincronice.');
     $token=bin2hex(random_bytes(16));$path=web_lease_file();$fp=@fopen($path,'x');
@@ -36,8 +38,7 @@ function web_lease_acquire(): void {
 function web_lease_ok(): bool {
     if(!web_shared())return true;
     $token=$_SESSION['web_lease']??'';
-    $raw=@file_get_contents(web_lease_file());
-    return is_string($raw)&&is_string($token)&&$token!==''&&hash_equals($token,trim(strtok($raw,"\r\n")));
+    return is_string($token)&&shared_lease_matches(LIBRARY_BASE,$token);
 }
 function web_lease_release(): void {
     if(web_shared()&&web_lease_ok())@unlink(web_lease_file());

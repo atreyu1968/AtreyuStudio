@@ -20,6 +20,7 @@ jobs:
       - run: node --check creative/creative-ui.js
       - run: php -l creative/Creative.php
       - run: php tests/creative.test.php
+      - run: php tests/shared-guard-test.php "$(mktemp -d)"
       - run: find desktop web -type f -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: python3 scripts/assemble.py dist
       - run: find dist -type f -name '*.php' -print0 | xargs -0 -n1 php -l

@@ -10,7 +10,7 @@ for name,source in [('web',ROOT/'web'),('desktop',ROOT/'desktop'/'estudio')]:
     target=OUT/name if name=='web' else OUT/'Atreyu'/'estudio'
     shutil.copytree(source,target,dirs_exist_ok=True)
     with zipfile.ZipFile(io.BytesIO(data)) as z:z.extractall(target)
-    for f in ['Creative.php','EditorialPreflight.php','LocalBenchmark.php','benchmark-fixture.json','creative-core.js','creative-ui.js','print-tools.js','creative.css','prompts.json']:shutil.copyfile(ROOT/'creative'/f,target/f)
+    for f in ['Creative.php','SharedGuard.php','EditorialPreflight.php','LocalBenchmark.php','benchmark-fixture.json','creative-core.js','creative-ui.js','print-tools.js','creative.css','prompts.json']:shutil.copyfile(ROOT/'creative'/f,target/f)
     page=target/'index.php';s=page.read_text(encoding='utf-8');start=s.index('<section id="tab-creative"');end=s.index('</section>',start)+10;page.write_text(s[:start]+(ROOT/'creative'/'creative-panel.html').read_text(encoding='utf-8')+s[end:],encoding='utf-8')
     if name=='web':
         (target/'storage').mkdir(exist_ok=True)

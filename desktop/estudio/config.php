@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/SharedGuard.php';
 
 const APP_NAME = 'Atreyu EPUB Studio';
 const APP_VERSION = '3.0.0-rc3-desktop';
@@ -109,6 +110,7 @@ function migration_snapshot(string $raw):void {
     }finally{if(is_file($tmp))@unlink($tmp);}
 }
 function load_db(): array {
+    if(getenv('ATREYU_SHARED')==='1'&&!shared_lease_matches(LIBRARY_BASE,(string)getenv('ATREYU_LEASE')))throw new RuntimeException('Biblioteca compartida no disponible o en conflicto. No se creará otra biblioteca.');
     ensure_storage();
     if (!file_exists(DATA_FILE)) {
         save_db(initial_database());
@@ -229,6 +231,7 @@ function load_db(): array {
 }
 
 function save_db(array $data): void {
+    if(getenv('ATREYU_SHARED')==='1'&&!shared_lease_matches(LIBRARY_BASE,(string)getenv('ATREYU_LEASE')))throw new RuntimeException('Biblioteca compartida en conflicto. No se guardará.');
     ensure_storage();
     $tmp = DATA_FILE.'.tmp';
     $json = json_encode($data, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
@@ -244,7 +247,7 @@ function save_db(array $data): void {
     } finally { fclose($fp); }
     if(getenv('ATREYU_SHARED')==='1'&&isset($GLOBALS['atreyu_db_revision'])){
         $actual=@hash_file('sha256',DATA_FILE);
-        if($actual!==$GLOBALS['atreyu_db_revision']){ @unlink($tmp); throw new RuntimeException('La biblioteca cambió durante esta operación. Cierra Atreyu y revisa la sincronización antes de volver a guardar.'); }
+        if($actual!==$GLOBALS['atreyu_db_revision']||!shared_lease_matches(LIBRARY_BASE,(string)getenv('ATREYU_LEASE'))){ @unlink($tmp); throw new RuntimeException('La biblioteca cambió durante esta operación. Cierra Atreyu y revisa la sincronización antes de volver a guardar.'); }
     }
     if (!rename($tmp, DATA_FILE)) throw new RuntimeException('No se pudo guardar la base de datos.');
     @chmod(DATA_FILE, 0640);

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/SharedGuard.php';
 $key=getenv('ATREYU_KEY');
 if(!$key||!hash_equals($key,$_SERVER['HTTP_X_ATREYU']??'')||($_SERVER['HTTP_HOST']??'')!==getenv('ATREYU_HOST')||$_SERVER['REMOTE_ADDR']!=='127.0.0.1'){
     http_response_code(403);exit;
@@ -13,11 +14,10 @@ if($path==='/ready'){echo extension_loaded('mbstring')&&extension_loaded('zip')&
 if($path==='/'){require __DIR__.'/index.php';exit;}
 if($path==='/api.php'){
     if(getenv('ATREYU_SHARED')==='1'){
-        $lease=getenv('ATREYU_LEASE');
-        $marker=@file_get_contents(getenv('ATREYU_DIR').'/ATREYU-BIBLIOTECA-EN-USO.txt');
-        if(!$lease||!is_string($marker)||trim(strtok($marker,"\r\n"))!==$lease){
+        $lease=(string)getenv('ATREYU_LEASE');
+        if(!shared_lease_matches((string)getenv('ATREYU_DIR'),$lease)){
             http_response_code(409);header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(['ok'=>false,'error'=>'El aviso de uso de la biblioteca ha cambiado. Cierra Atreyu y revisa la sincronización de Drive.']);exit;
+            echo json_encode(['ok'=>false,'error'=>'Biblioteca compartida no disponible, aviso de uso cambiado o conflicto detectado. Cierra Atreyu y revisa Drive.']);exit;
         }
     }
     session_save_path(getenv('ATREYU_SESSION_DIR') ?: getenv('ATREYU_DIR').'/temp');

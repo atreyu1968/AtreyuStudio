@@ -26,6 +26,6 @@
 Require all denied
 </FilesMatch>
 
-<FilesMatch "^(library\.php|EditorialFiles\.php|SharedLibrary\.php|WebLibraryExport\.php|web-library-location\.php)$">
+<FilesMatch "^(library\.php|EditorialFiles\.php|SharedLibrary\.php|SharedGuard\.php|WebLibraryExport\.php|web-library-location\.php)$">
 Require all denied
 </FilesMatch>
