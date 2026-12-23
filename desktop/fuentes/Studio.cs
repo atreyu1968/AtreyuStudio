@@ -13,7 +13,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly:System.Reflection.AssemblyTitle("Atreyu EPUB Studio")]
 [assembly:System.Reflection.AssemblyProduct("Atreyu EPUB Studio · Escritorio")]
-[assembly:System.Reflection.AssemblyVersion("3.0.0.0")]
+[assembly:System.Reflection.AssemblyVersion("3.0.0.4")]
 class Studio : Form {
     static readonly string root = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string work = LibraryLocation.Profile;
@@ -123,10 +123,10 @@ class Studio : Form {
         if(checkingUpdates||closing)return;
         checkingUpdates=true;
         try{
-            var latest=await Task.Run(()=>Updater.Check(System.Reflection.Assembly.GetExecutingAssembly().GetName().Version));
+            var latest=await Task.Run(()=>Updater.CheckAvailable(System.Reflection.Assembly.GetExecutingAssembly().GetName().Version,interactive));
             if(closing)return;
-            if(latest==null){if(interactive)MessageBox.Show("No hay una versión estable más reciente publicada en GitHub.",Text);return;}
-            if(MessageBox.Show("Nueva versión "+latest.Version+".\n"+latest.Notes+"\n\n¿Descargar y verificar el instalador? La instalación se realiza tras cerrar Atreyu. Los datos se conservan.",Text,MessageBoxButtons.YesNo,MessageBoxIcon.Information,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+            if(latest==null){if(interactive)MessageBox.Show("No hay una versión más reciente para el canal consultado.",Text);return;}
+            if(MessageBox.Show("Nueva versión "+latest.DisplayVersion+(latest.Candidate>0?" (candidata de pruebas, no estable)":"")+".\n"+latest.Notes+"\n\n¿Descargar y verificar el instalador? La instalación se realiza tras cerrar Atreyu. Los datos se conservan.",Text,MessageBoxButtons.YesNo,MessageBoxIcon.Information,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
             var path=await Task.Run(()=>Updater.Download(latest));if(closing)return;
             if(MessageBox.Show("Descarga verificada mediante SHA-256. ¿Cerrar Atreyu y ejecutar el instalador ahora? Guarda los cambios antes de continuar.",Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes){updateAfterClose=path;Close();if(!closing)updateAfterClose=null;}
         }catch(Exception e){if(interactive&&!closing)MessageBox.Show("No se pudo consultar o descargar la actualización.\n"+e.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Warning);}

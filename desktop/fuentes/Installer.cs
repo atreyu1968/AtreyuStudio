@@ -9,7 +9,7 @@ using System.Drawing;
 using System.Collections.Generic;
 
 [assembly:AssemblyTitle("Atreyu EPUB Studio - Instalador y actualizador")]
-[assembly:AssemblyVersion("3.0.0.0")]
+[assembly:AssemblyVersion("3.0.0.4")]
 static class Installer {
     public static readonly string InstallDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Atreyu EPUB Studio");
     const string Version="3.0.0 RC1";

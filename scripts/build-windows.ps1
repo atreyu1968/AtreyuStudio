@@ -52,11 +52,11 @@ try {
  $manifest | Set-Content SHA256.txt -Encoding UTF8
 } finally {Pop-Location}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$payload=Join-Path $OutDir 'Atreyu_EPUB_Studio_3.0.0_RC3_Windows_x64.zip'
+$payload=Join-Path $OutDir 'Atreyu_EPUB_Studio_3.0.0_RC4_Windows_x64.zip'
 if(Test-Path $payload){Remove-Item $payload}
 python -c 'import pathlib,zipfile,sys; p=pathlib.Path(sys.argv[1]); z=zipfile.ZipFile(sys.argv[2],"w",zipfile.ZIP_DEFLATED); [z.write(f,"Atreyu/"+f.relative_to(p).as_posix()) for f in p.rglob("*") if f.is_file()]; z.close()' $app $payload
 if ($LASTEXITCODE) {throw 'No se pudo crear ZIP'}
-$setup=Join-Path $OutDir 'Atreyu_EPUB_Studio_Setup_3.0.0_RC3_Windows_x64.exe'
+$setup=Join-Path $OutDir 'Atreyu_EPUB_Studio_Setup_3.0.0_RC4_Windows_x64.exe'
 & "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$app\estudio\assets\favicon.ico" /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,Atreyu.payload.zip" "/out:$setup" "$app\fuentes\Installer.cs" "$app\fuentes\LibraryLocation.cs"
 if ($LASTEXITCODE) {throw 'Compilación de instalador falló'}
 $verify=Join-Path $OutDir 'verification-extract'
@@ -64,3 +64,12 @@ if(Test-Path $verify){Remove-Item $verify -Recurse -Force}
 $proc=Start-Process $setup -ArgumentList @('--extraer',('"{0}"' -f $verify)) -Wait -PassThru
 if($proc.ExitCode -ne 0 -or !(Test-Path "$verify/Atreyu.exe")){throw 'Fallo en extracción y verificación del instalador'}
 Get-FileHash $setup,$payload -Algorithm SHA256 | Format-Table
+# Build and test the legacy-compatible update bridge.
+$bridge=Join-Path $OutDir 'Atreyu_EPUB_Studio_Setup_2.2.3_Windows_x64.exe'
+$prober=Join-Path $OutDir 'Atreyu_UpdaterTests.exe'
+& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$app\estudio\assets\favicon.ico" /reference:System.Drawing.dll /reference:System.Windows.Forms.dll "/out:$bridge" "$app\fuentes\UpdateBridge.cs" "$app\fuentes\Updater.cs" "$app\fuentes\JsonReader.cs" "$app\fuentes\LibraryLocation.cs"
+if ($LASTEXITCODE) {throw 'Compilación del puente de actualización falló'}
+& "$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /target:exe /platform:x64 /reference:System.Drawing.dll /reference:System.Windows.Forms.dll "/out:$prober" "$root\tests\UpdaterTests.cs" "$root\tests\LegacyUpdater22.cs" "$app\fuentes\Updater.cs" "$app\fuentes\JsonReader.cs" "$app\fuentes\LibraryLocation.cs"
+if ($LASTEXITCODE) {throw 'Compilación de las pruebas de actualización falló'}
+& $prober
+if ($LASTEXITCODE) {throw 'Pruebas del actualizador fallaron'}
