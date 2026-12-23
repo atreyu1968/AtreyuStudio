@@ -1,0 +1,92 @@
+name: Publicar canal de actualización verificado
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-verified-update.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_SHA: 32178fde2c4b4478a73c2828bac5294bee3bb12f
+      SOURCE_RUN: '51211661855'
+    steps:
+      - name: Confirm exact validated build
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN" --jq .head_sha)" = "$SOURCE_SHA"
+          for job in verify windows browser; do
+            test "$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN/jobs" --jq ".jobs[] | select(.name == \"$job\") | .conclusion")" = success
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-3.0.0-rc4
+          path: release/windows
+          github-token: ${{ github.token }}
+          run-id: '51211661855'
+      - uses: actions/download-artifact@v4
+        with:
+          name: update-bridge-2.2.3
+          path: release/bridge
+          github-token: ${{ github.token }}
+          run-id: '51211661855'
+      - name: Resume verified draft and publish bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidate="release/windows/Atreyu_EPUB_Studio_Setup_3.0.0_RC4_Windows_x64.exe"
+          bridge="release/bridge/Atreyu_EPUB_Studio_Setup_2.2.3_Windows_x64.exe"
+          cand_id=493814406
+          check_digest() {
+            local id="$1" path="$2" expected name actual
+            expected="sha256:$(sha256sum "$path" | cut -d' ' -f1)"
+            name="$(basename "$path")"
+            actual="$(gh api "repos/$GH_REPO/releases/$id" --jq ".assets[] | select(.name == \"$name\") | .digest")"
+            test "$actual" = "$expected"
+          }
+          test "$(gh api "repos/$GH_REPO/releases/$cand_id" --jq .tag_name)" = v3.0.0-rc4
+          test "$(gh api "repos/$GH_REPO/releases/$cand_id" --jq .target_commitish)" = "$SOURCE_SHA"
+          check_digest "$cand_id" "$candidate"
+          # GitHub drafts are addressable by ID, not necessarily their future tag.
+          if test "$(gh api "repos/$GH_REPO/releases/$cand_id" --jq .draft)" = true; then
+            gh api -X PATCH "repos/$GH_REPO/releases/$cand_id" -F draft=false -F prerelease=true --jq .html_url
+          fi
+          test "$(gh api "repos/$GH_REPO/releases/tags/v3.0.0-rc4" --jq .draft)" = false
+          test "$(gh api "repos/$GH_REPO/releases/tags/v3.0.0-rc4" --jq .prerelease)" = true
+          test "$(gh api "repos/$GH_REPO/releases/$cand_id" --jq '.assets[] | select(.name == "Atreyu_EPUB_Studio_Setup_3.0.0_RC4_Windows_x64.exe") | .browser_download_url')" = "https://github.com/$GH_REPO/releases/download/v3.0.0-rc4/Atreyu_EPUB_Studio_Setup_3.0.0_RC4_Windows_x64.exe"
+          (cd release/bridge && sha256sum Atreyu_EPUB_Studio_Setup_2.2.3_Windows_x64.exe > SHA256-bridge.txt)
+          if ! gh api "repos/$GH_REPO/releases" --jq '.[].tag_name' | grep -Fxq v2.2.3; then
+            gh release create v2.2.3 --target "$SOURCE_SHA" --draft --title "Atreyu 2.2.3 — puente de actualización" --notes "Puente independiente compatible con el actualizador 2.2.x. No sustituye tu instalación por sí mismo: permite descargar, verificar y abrir el instalador candidato 3.0 previa confirmación. Sin firma digital." "$bridge" release/bridge/SHA256-bridge.txt
+          fi
+          bridge_id="$(gh api "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == "v2.2.3") | .id')"
+          test -n "$bridge_id"
+          test "$(gh api "repos/$GH_REPO/releases/$bridge_id" --jq .target_commitish)" = "$SOURCE_SHA"
+          check_digest "$bridge_id" "$bridge"
+          if test "$(gh api "repos/$GH_REPO/releases/$bridge_id" --jq .draft)" = true; then
+            gh api -X PATCH "repos/$GH_REPO/releases/$bridge_id" -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
+          fi
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v2.2.3
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq '.assets[] | select(.name == "Atreyu_EPUB_Studio_Setup_2.2.3_Windows_x64.exe") | .browser_download_url')" = "https://github.com/$GH_REPO/releases/download/v2.2.3/Atreyu_EPUB_Studio_Setup_2.2.3_Windows_x64.exe"
+  verify-live:
+    needs: publish
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: update-bridge-2.2.3
+          path: live
+          github-token: ${{ github.token }}
+          run-id: '51211661855'
+      - shell: pwsh
+        run: |
+          & ./live/Atreyu_UpdaterTests.exe --live
+          if ($LASTEXITCODE) {throw 'No se pudo verificar el canal de descarga público'}

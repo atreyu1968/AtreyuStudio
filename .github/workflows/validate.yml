@@ -121,17 +121,20 @@ jobs:
           gh release create "$CAND" --target "$GITHUB_SHA" --draft --prerelease --title "Atreyu EPUB Studio 3.0 RC4" --notes "Candidata de pruebas. Instalador Windows, ZIP portable y paquete web. Revisión del canal de actualizaciones; conserva biblioteca y configuración. No es una versión estable. Sin firma digital." release/windows/* release/web/*
           # Verify API digest from uploaded release asset before exposing it.
           check_digest() {
-            local tag="$1" path="$2" expected name actual
+            local tag="$1" path="$2" expected name actual id
             expected="sha256:$(sha256sum "$path" | cut -d' ' -f1)"
             name="$(basename "$path")"
-            actual="$(gh api "repos/$GH_REPO/releases/tags/$tag" --jq ".assets[] | select(.name == \"$name\") | .digest")"
+            id="$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name == \"$tag\") | .id")"
+            actual="$(gh api "repos/$GH_REPO/releases/$id" --jq ".assets[] | select(.name == \"$name\") | .digest")"
             test "$actual" = "$expected"
           }
           check_digest "$CAND" "$candidate"
-          gh release edit "$CAND" --draft=false --prerelease
+          cand_id="$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name == \"$CAND\") | .id")"
+          gh api -X PATCH "repos/$GH_REPO/releases/$cand_id" -F draft=false -F prerelease=true --jq .html_url
           gh release create "$BRIDGE" --target "$GITHUB_SHA" --draft --title "Atreyu 2.2.3 — puente de actualización" --notes "Puente independiente compatible con el actualizador 2.2.x. No sustituye tu instalación por sí mismo: permite descargar, verificar y abrir el instalador candidato 3.0 previa confirmación. Sin firma digital." "$bridge" release/bridge/SHA256-bridge.txt
           check_digest "$BRIDGE" "$bridge"
-          gh release edit "$BRIDGE" --draft=false --latest
+          bridge_id="$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name == \"$BRIDGE\") | .id")"
+          gh api -X PATCH "repos/$GH_REPO/releases/$bridge_id" -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
           # Confirm both published entries, including the exact old endpoint.
           gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name' | grep -Fx "$BRIDGE"
           gh api "repos/$GH_REPO/releases/tags/$CAND" --jq '.prerelease' | grep -Fx true
