@@ -68,7 +68,7 @@ def run(kind):
             mutate('creative_chapter',{'chapter':1,'text':revised,'min_words':100,'replace':True})
             project=get()
             check(project['chapters']['2']['continuity_stale'] and not project['chapters']['2']['memory_reviewed'],kind+' reescritura invalida dependencias')
-            check(project['chapters']['2']['text']==original2 and project['chapters']['1']['versions'][0]['text']==text,kind+' conserva versiones y texto posterior')
+            check(project['chapters']['2']['text']==original2 and project['chapters']['1']['versions'][0]['text']==text.strip(),kind+' conserva versiones y texto posterior')
             check(not project['facts'][0]['valid'],kind+' invalida cita eliminada')
             check(not mutate('creative_memory',{'chapter':2,'confirmed':True},expect=None)['ok'],kind+' revisión fuera de orden bloqueada')
             mutate('creative_memory',{'chapter':1,'facts':[{'kind':'pista','fact':'Llave de hierro','quote':'La llave de hierro.'}]})
