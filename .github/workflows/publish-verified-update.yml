@@ -65,11 +65,12 @@ jobs:
           test "$(gh api "repos/$GH_REPO/releases/$cand_id" --jq '.assets[] | select(.name == "Atreyu_EPUB_Studio_Setup_3.0.0_RC4_Windows_x64.exe") | .browser_download_url')" = "https://github.com/$GH_REPO/releases/download/v3.0.0-rc4/Atreyu_EPUB_Studio_Setup_3.0.0_RC4_Windows_x64.exe"
           (cd release/bridge && sha256sum Atreyu_EPUB_Studio_Setup_2.2.3_Windows_x64.exe > SHA256-bridge.txt)
           if ! gh api "repos/$GH_REPO/releases" --jq '.[].tag_name' | grep -Fxq v2.2.3; then
-            gh release create v2.2.3 --target "$SOURCE_SHA" --draft --title "Atreyu 2.2.3 — puente de actualización" --notes "Puente independiente compatible con el actualizador 2.2.x. No sustituye tu instalación por sí mismo: permite descargar, verificar y abrir el instalador candidato 3.0 previa confirmación. Sin firma digital." "$bridge" release/bridge/SHA256-bridge.txt
+            gh release create v2.2.3 --target "$GITHUB_SHA" --draft --title "Atreyu 2.2.3 — puente de actualización" --notes "Puente independiente compatible con el actualizador 2.2.x. No sustituye tu instalación por sí mismo: permite descargar, verificar y abrir el instalador candidato 3.0 previa confirmación. Sin firma digital. Binario verificado del commit $SOURCE_SHA (sólo cambios posteriores de publicación)." "$bridge" release/bridge/SHA256-bridge.txt
           fi
           bridge_id="$(gh api "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == "v2.2.3") | .id')"
           test -n "$bridge_id"
-          test "$(gh api "repos/$GH_REPO/releases/$bridge_id" --jq .target_commitish)" = "$SOURCE_SHA"
+          bridge_target="$(gh api "repos/$GH_REPO/releases/$bridge_id" --jq .target_commitish)"
+          test "$bridge_target" = "$GITHUB_SHA" || test "$bridge_target" = "$SOURCE_SHA"
           check_digest "$bridge_id" "$bridge"
           if test "$(gh api "repos/$GH_REPO/releases/$bridge_id" --jq .draft)" = true; then
             gh api -X PATCH "repos/$GH_REPO/releases/$bridge_id" -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
