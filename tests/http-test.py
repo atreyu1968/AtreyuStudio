@@ -110,6 +110,13 @@ def run(kind):
             final=multipart('kindle_export',fields,'cover','cover.png',cover)
             with zipfile.ZipFile(io.BytesIO(final)) as z:
                 check(z.read('OEBPS/images/cover.png')==cover,kind+' descarga con portada')
+            fields['format']='azw3'
+            azw=multipart('kindle_export',fields,'cover','cover.png',cover)
+            bare=req('kindle_export',dict(fields,cover_mode='none'),form=True,raw=True)
+            for book in [azw,bare]:
+                start=int.from_bytes(book[78:82],'big')
+                check(book[60:68]==b'BOOKMOBI' and book[start+16:start+20]==b'MOBI' and int.from_bytes(book[start+36:start+40],'big')==8,kind+' descarga KF8')
+            check(azw.count(cover)==bare.count(cover)+1,kind+' imagen adicional en KF8')
             check(req('download&id='+build['id'],raw=True)==original,kind+' KDP intacto')
 
         except Exception:

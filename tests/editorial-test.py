@@ -29,6 +29,14 @@ for side in ['web','Atreyu/estudio']:
             if name!='OEBPS/package.opf': assert original.read(name)==final.read(name)
         assert final.read('OEBPS/images/cover.png')==(site/'assets/atreyu-logo.png').read_bytes()
         assert ET.fromstring(final.read('OEBPS/package.opf')).find('o:spine/o:itemref',ns).get('idref')=='cover'
+    if shutil.which('mobitool'):
+        (out/'readback').mkdir()
+        subprocess.run(['mobitool','-e','-o',str(out/'readback'),str(out/'converted.azw3')],check=True)
+        with zipfile.ZipFile(out/'readback'/'converted.epub') as z:
+            pages=[z.read(n) for n in z.namelist() if n.endswith('.html')]
+            assert len(pages)==14 and b''.join(pages).count('relicario de ámbar'.encode())==176
+            assert len(ET.fromstring(z.read(next(n for n in z.namelist() if n.endswith('.ncx')))).findall('.//{*}navPoint'))==9
+            assert (site/'assets/atreyu-logo.png').read_bytes() in [z.read(n) for n in z.namelist() if n.endswith('.png')]
     if os.getenv('TEST_CALIBRE'):
         subprocess.run(['ebook-convert',str(out/'converted.azw3'),str(out/'roundtrip.epub')],check=True)
         with zipfile.ZipFile(out/'roundtrip.epub') as z:

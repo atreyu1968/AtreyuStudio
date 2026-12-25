@@ -18,4 +18,4 @@ $original=hash_file('sha256',$out.'/kdp.epub');
 copy($out.'/kdp.epub',$out.'/converted.epub');
 kindle_cover($out.'/converted.epub',$root.'/assets/atreyu-logo.png');
 if ($original!==hash_file('sha256',$out.'/kdp.epub')) throw new RuntimeException('Original changed');
-if (getenv('TEST_CALIBRE')) kindle_azw3($out.'/converted.epub',$out.'/converted.azw3');
+kindle_azw3($out.'/converted.epub',$out.'/converted.azw3');

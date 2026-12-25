@@ -10,7 +10,7 @@ for name,source in [('web',ROOT/'web'),('desktop',ROOT/'desktop'/'estudio')]:
     target=OUT/name if name=='web' else OUT/'Atreyu'/'estudio'
     shutil.copytree(source,target,dirs_exist_ok=True)
     with zipfile.ZipFile(io.BytesIO(data)) as z:z.extractall(target)
-    for f in ['KindleExport.php','Creative.php','SharedGuard.php','EditorialPreflight.php','LocalBenchmark.php','benchmark-fixture.json','creative-core.js','creative-ui.js','print-tools.js','creative.css','prompts.json']:shutil.copyfile(ROOT/'creative'/f,target/f)
+    for f in ['Kf8.php','KindleExport.php','Creative.php','SharedGuard.php','EditorialPreflight.php','LocalBenchmark.php','benchmark-fixture.json','creative-core.js','creative-ui.js','print-tools.js','creative.css','prompts.json']:shutil.copyfile(ROOT/'creative'/f,target/f)
     page=target/'index.php';s=page.read_text(encoding='utf-8');start=s.index('<section id="tab-creative"');end=s.index('</section>',start)+10;page.write_text(s[:start]+(ROOT/'creative'/'creative-panel.html').read_text(encoding='utf-8')+s[end:],encoding='utf-8')
     app=target/'app.js'
     js=app.read_text(encoding='utf-8')
@@ -20,7 +20,7 @@ for name,source in [('web',ROOT/'web'),('desktop',ROOT/'desktop'/'estudio')]:
         js=js.replace(anchor,'>'+label+'</a>${kindleButton(b)}<button class="secondary"',1)
     app.write_text(js+'\n'+(ROOT/'creative/kindle.js').read_text(encoding='utf-8'),encoding='utf-8')
     import re
-    page.write_text(re.sub(r'app\.js\?v=[^"]+', 'app.js?v=3.0-exports1',page.read_text(encoding='utf-8')),encoding='utf-8')
+    page.write_text(re.sub(r'app\.js\?v=[^"]+', 'app.js?v=3.0-exports2',page.read_text(encoding='utf-8')),encoding='utf-8')
     if name=='web':
         (target/'storage').mkdir(exist_ok=True)
         (target/'storage'/'.htaccess').write_text('Require all denied\n')

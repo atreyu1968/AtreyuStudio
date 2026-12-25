@@ -15,6 +15,7 @@ extension_dir = "ext"
 extension=php_mbstring.dll
 extension=php_zip.dll
 extension=php_curl.dll
+extension=php_gd.dll
 display_errors=Off
 log_errors=On
 expose_php=Off

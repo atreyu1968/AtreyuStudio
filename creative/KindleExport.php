@@ -63,39 +63,7 @@ function kindle_cover(string $file, string $image): void {
     kindle_check($file,'final');
 }
 
-function kindle_converter(): string {
-    $paths = [getenv('ATREYU_EBOOK_CONVERT') ?: ''];
-    if (PHP_OS_FAMILY==='Windows') {
-        foreach (['ProgramW6432','ProgramFiles','ProgramFiles(x86)'] as $key)
-            if (getenv($key)) $paths[]=getenv($key).'/Calibre2/ebook-convert.exe';
-    } else {
-        $paths=array_merge($paths,['/usr/bin/ebook-convert','/usr/local/bin/ebook-convert','/opt/calibre/ebook-convert']);
-    }
-    if (function_exists('proc_open') && function_exists('proc_get_status') && function_exists('proc_terminate') && function_exists('proc_close'))
-        foreach ($paths as $p) if ($p && @is_file($p) && @is_executable($p)) return $p;
-    throw new RuntimeException('AZW3 requiere Calibre en el equipo que ejecuta Atreyu y permiso de PHP para ejecutar ebook-convert. Puedes seguir descargando EPUB.');
-}
-
-function kindle_azw3(string $input, string $output): void {
-    $null=PHP_OS_FAMILY==='Windows'?'NUL':'/dev/null';
-    $proc=@proc_open([kindle_converter(),$input,$output],[
-        0=>['file',$null,'r'],1=>['file',$null,'w'],2=>['file',$null,'w']
-    ],$pipes,dirname($input),null,['bypass_shell'=>true]);
-    if (!is_resource($proc)) throw new RuntimeException('No se pudo iniciar Calibre.');
-    try {
-        $end=microtime(true)+120;
-        while (($status=proc_get_status($proc))['running']) {
-            if (microtime(true)>$end) {
-                proc_terminate($proc,9);
-                throw new RuntimeException('La conversión ha superado los dos minutos.');
-            }
-            usleep(100000);
-        }
-    } finally { proc_close($proc); }
-    $header=@file_get_contents($output,false,null,0,100);
-    if ($status['exitcode']!==0 || !$header || substr($header,60,8)!=='BOOKMOBI')
-        throw new RuntimeException('Calibre no pudo crear el AZW3. Comprueba la instalación y el EPUB.');
-}
+require_once __DIR__.'/Kf8.php';
 
 function kindle_export(): void {
     require_auth();

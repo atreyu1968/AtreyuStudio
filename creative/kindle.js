@@ -21,7 +21,7 @@ document.addEventListener('click', event => {
           <option value="none">Sin añadir portada (solo AZW3)</option></select></label>
           <label hidden>Portada JPG, PNG o WebP · hasta 20 MB<input type="file" accept="image/jpeg,image/png,image/webp"></label>`:
           '<span>Se utilizará la portada integrada en el EPUB final.</span>'}
-        <small>AZW3 requiere Calibre en el servidor web o en el equipo de escritorio.</small>
+        <small>AZW3 para lectores Kindle compatibles · Conversión integrada en Atreyu.</small>
         <div role="status" aria-live="polite"></div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
           ${kdp?'<button class="primary" value="epub">EPUB final</button>':''}
