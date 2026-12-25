@@ -127,6 +127,10 @@ function creative_invalidate_after(array &$p,int $chapter):void{
     foreach($p['facts'] as &$f)if($f['chapter']>$chapter)$f['valid']=false;unset($f);
 }
 function creative_dispatch(string $action):void{
+    if ($action==='kindle_export') {
+        require_once __DIR__.'/KindleExport.php';
+        kindle_export();
+    }
     if(strpos($action,'creative_')!==0)return;
     require_auth();check_csrf();
     if($_SERVER['REQUEST_METHOD']!=='POST')json_response(['ok'=>false,'error'=>'Método no permitido'],405);

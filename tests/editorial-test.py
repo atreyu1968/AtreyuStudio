@@ -24,3 +24,12 @@ for side in ['web','Atreyu/estudio']:
     assert 'relicario de ámbar' in text or 'relicario de\n' in text
     assert re.search(r'\w-\s*\n\s*\w',text), 'no observed hyphenation'
     print('PASS independent Poppler PDF check',side,pages,'pages, 6×9, embedded fonts, Spanish text and hyphenation')
+    with zipfile.ZipFile(out/'converted.epub') as final, zipfile.ZipFile(out/'kdp.epub') as original:
+        for name in original.namelist():
+            if name!='OEBPS/package.opf': assert original.read(name)==final.read(name)
+        assert final.read('OEBPS/images/cover.png')==(site/'assets/atreyu-logo.png').read_bytes()
+        assert ET.fromstring(final.read('OEBPS/package.opf')).find('o:spine/o:itemref',ns).get('idref')=='cover'
+    if os.getenv('TEST_CALIBRE'):
+        subprocess.run(['ebook-convert',str(out/'converted.azw3'),str(out/'roundtrip.epub')],check=True)
+        with zipfile.ZipFile(out/'roundtrip.epub') as z:
+            assert b'relicario' in b''.join(z.read(n) for n in z.namelist() if n.endswith(('html','htm')))
