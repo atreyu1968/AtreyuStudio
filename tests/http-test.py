@@ -97,6 +97,20 @@ def run(kind):
             a='restore_library_zip' if kind=='web' else 'restore_zip'
             rr=opener.open(urllib.request.Request(f'http://{host}/api.php?action={a}',data=form,headers={**headers,'X-CSRF-Token':csrf,'Content-Type':'multipart/form-data; boundary='+boundary}),timeout=20)
             check(json.loads(rr.read())['ok'] and get()['approved'],kind+' restauración ZIP conserva novela')
+            def multipart(action,fields,key,name,content):
+                boundary='AtreyuExportBoundary'
+                body=b''.join((f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n').encode() for k,v in fields.items())
+                body+=(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"; filename="{name}"\r\n\r\n').encode()+content+f'\r\n--{boundary}--\r\n'.encode()
+                return opener.open(urllib.request.Request(f'http://{host}/api.php?action={action}',data=body,headers={**headers,'X-CSRF-Token':csrf,'Content-Type':'multipart/form-data; boundary='+boundary}),timeout=30).read()
+            build=json.loads(multipart('generate',dict(title='Prueba',author_name='Autor',publisher_id='pub_atreyu',legal_notice_mode='fiction',mode='kdp'),'manuscript','book.md',b'# Prueba\n\n## Capitulo 1\n\nUn texto de prueba.'))['build']
+            fields=dict(id=build['id'],format='epub',cover_mode='upload')
+            check(not req('kindle_export',fields,form=True,expect=422)['ok'],kind+' rechaza falta de portada')
+            original=req('download&id='+build['id'],raw=True)
+            cover=(root/'assets/atreyu-logo.png').read_bytes()
+            final=multipart('kindle_export',fields,'cover','cover.png',cover)
+            with zipfile.ZipFile(io.BytesIO(final)) as z:
+                check(z.read('OEBPS/images/cover.png')==cover,kind+' descarga con portada')
+            check(req('download&id='+build['id'],raw=True)==original,kind+' KDP intacto')
 
         except Exception:
             log.seek(0);print(log.read());raise

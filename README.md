@@ -43,3 +43,13 @@ RC1 compiló Windows, superó extracción, pruebas HTTP y navegador. RC2 añade 
 - Libera el directorio de trabajo heredado al iniciar desde una versión anterior. Descarga y ejecuta el instalador fuera de la carpeta del programa.
 - Mantiene la instalación anterior como copia y revierte si no puede activar la nueva. La biblioteca y su ubicación no se cambian.
 - Pruebas automatizadas con bloqueo real de directorio Windows, bloqueo persistente, liberación retardada y nueva instalación.
+
+## Exportar una edición Kindle guardada
+
+En **Historial**, elige la fila KDP correcta y pulsa **EPUB con portada / AZW3**. También aparece al finalizar la generación. Elige la portada frontal del paquete de impresión de esa edición (en su defecto, la del proyecto) o selecciona una imagen. Las portadas guardadas deben ser JPG o PNG. Para WebP usa **Elegir otra imagen**, que convierte a PNG en el navegador. El límite es de 20 MB tras la conversión y 50 megapíxeles, sujeto a los límites de PHP. Para AZW3 puedes omitir la portada personalizada o convertir directamente una edición final.
+
+La descarga usa el EPUB de Atreyu de esa fila. No requiere el Markdown, no modifica la publicación ni crea otra fila. Conserva la descarga por separado. El EPUB final requiere ZIP y DOM. AZW3 utiliza además Calibre en el equipo que ejecuta PHP.
+
+- En Windows instala Calibre en su ubicación habitual y reinicia Atreyu.
+- En web instala Calibre en el servidor y permite proc_open, proc_get_status, proc_terminate y proc_close para la aplicación. Si cPanel no lo admite, solo estará disponible la descarga EPUB. No se envían libros a servicios externos.
+- Para otras ubicaciones configura ATREYU_EBOOK_CONVERT con la ruta absoluta del ejecutable ebook-convert y reinicia el proceso de la aplicación. El usuario del servicio necesita acceso de ejecución y un directorio temporal escribible. El límite de conversión es de 120 segundos, sujeto a los tiempos del servidor.
