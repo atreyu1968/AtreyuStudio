@@ -13,7 +13,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly:System.Reflection.AssemblyTitle("Atreyu EPUB Studio")]
 [assembly:System.Reflection.AssemblyProduct("Atreyu EPUB Studio · Escritorio")]
-[assembly:System.Reflection.AssemblyVersion("3.0.0.5")]
+[assembly:System.Reflection.AssemblyVersion("3.0.0.6")]
 class Studio : Form {
     static readonly string root = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string work = LibraryLocation.Profile;

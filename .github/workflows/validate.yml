@@ -30,13 +30,13 @@ jobs:
       - run: command -v pdfinfo >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends calibre
       - run: TEST_CALIBRE=1 python3 tests/editorial-test.py
-      - run: cd dist/web && zip -qr ../Atreyu_EPUB_Studio_Web_3.0.0_RC5.zip .
-      - run: cd dist && sha256sum Atreyu_EPUB_Studio_Web_3.0.0_RC5.zip > SHA256-web.txt
+      - run: cd dist/web && zip -qr ../Atreyu_EPUB_Studio_Web_3.0.0_RC6.zip .
+      - run: cd dist && sha256sum Atreyu_EPUB_Studio_Web_3.0.0_RC6.zip > SHA256-web.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: web-3.0.0-rc5
+          name: web-3.0.0-rc6
           path: |
-            dist/Atreyu_EPUB_Studio_Web_3.0.0_RC5.zip
+            dist/Atreyu_EPUB_Studio_Web_3.0.0_RC6.zip
             dist/SHA256-web.txt
   windows:
     runs-on: windows-latest
@@ -50,10 +50,10 @@ jobs:
         run: ./scripts/build-windows.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-3.0.0-rc5
+          name: windows-3.0.0-rc6
           path: |
-            dist/Atreyu_EPUB_Studio_Setup_3.0.0_RC5_Windows_x64.exe
-            dist/Atreyu_EPUB_Studio_3.0.0_RC5_Windows_x64.zip
+            dist/Atreyu_EPUB_Studio_Setup_3.0.0_RC6_Windows_x64.exe
+            dist/Atreyu_EPUB_Studio_3.0.0_RC6_Windows_x64.zip
       - uses: actions/upload-artifact@v4
         with:
           name: update-bridge-2.2.3
@@ -95,22 +95,22 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: windows-3.0.0-rc5
+          name: windows-3.0.0-rc6
           path: release/windows
       - uses: actions/download-artifact@v4
         with:
-          name: web-3.0.0-rc5
+          name: web-3.0.0-rc6
           path: release/web
-      - name: Publish verified RC5
+      - name: Publish verified RC6
         shell: bash
         run: |
           set -euo pipefail
-          CAND=v3.0.0-rc5
+          CAND=v3.0.0-rc6
           if gh release view "$CAND" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite." >&2; exit 1
           fi
           (cd release/windows && sha256sum *.exe *.zip > SHA256-windows.txt)
-          gh release create "$CAND" --target "$GITHUB_SHA" --draft --prerelease --title "Atreyu EPUB Studio 3.0 RC5" --notes "Instalador corregido: espera la liberación de archivos y procesos Windows, reintento seguro, conservación de versión anterior. Pruebas reales de bloqueos en Windows. El puente 2.2.3 sigue siendo compatible. Candidata de pruebas, no estable; sin firma digital." release/windows/* release/web/*
+          gh release create "$CAND" --target "$GITHUB_SHA" --draft --prerelease --title "Atreyu EPUB Studio 3.0 RC6" --notes "Exporta EPUB con portada y AZW3 desde el historial de ediciones Kindle. Conversión integrada en PHP para web y escritorio. Candidata de pruebas sin firma digital." release/windows/* release/web/*
           id="$(gh api "repos/$GH_REPO/releases" --jq ".[] | select(.tag_name == \"$CAND\") | .id")"
           test -n "$id"
           for path in release/windows/* release/web/*; do

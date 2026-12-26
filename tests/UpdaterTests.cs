@@ -19,12 +19,14 @@ static class UpdaterTests {
             string stable=Release("v2.2.3",false,"Atreyu_EPUB_Studio_Setup_2.2.3_Windows_x64.exe",hash);
             string rc4=Release("v3.0.0-rc4",true,"Atreyu_EPUB_Studio_Setup_3.0.0_RC4_Windows_x64.exe",hash);
             string rc5=Release("v3.0.0-rc5",true,"Atreyu_EPUB_Studio_Setup_3.0.0_RC5_Windows_x64.exe",hash);
+            string rc6=Release("v3.0.0-rc6",true,"Atreyu_EPUB_Studio_Setup_3.0.0_RC6_Windows_x64.exe",hash);
             string final=Release("v3.0.0",false,"Atreyu_EPUB_Studio_Setup_3.0.0_Windows_x64.exe",hash);
             var old=LegacyUpdater22.Parse(stable,new Version(2,2,2,0));
             Check(old!=null&&old.Name=="Atreyu_EPUB_Studio_Setup_2.2.3_Windows_x64.exe","original 2.2 parser accepts bridge");
             Check(LegacyUpdater22.Parse(rc4,new Version(2,2,2,0))==null,"legacy does not mistake RC for stable");
             Check(Updater.ParsePreview("["+rc4+","+rc5+"]",new Version(2,2,2,0)).Candidate==5,"preview selects newest candidate");
             Check(Updater.ParsePreview("["+rc4+","+rc5+"]",new Version(3,0,0,4)).Candidate==5,"installed RC4 sees RC5");
+            Check(Updater.ParsePreview("["+rc5+","+rc6+"]",new Version(3,0,0,5)).Candidate==6,"installed RC5 sees RC6");
             Check(Updater.ParsePreview("["+rc4+"]",new Version(3,0,0,4))==null,"no RC self-update");
             Check(Updater.ParsePreview("["+rc5+"]",new Version(3,0,0,0))==null,"stable 3.0 does not downgrade to RC");
             Check(Updater.Parse(final,new Version(3,0,0,4))!=null,"stable 3.0 supersedes RC4");

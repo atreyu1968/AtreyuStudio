@@ -11,10 +11,10 @@ using System.Threading;
 using System.Threading.Tasks;
 
 [assembly:AssemblyTitle("Atreyu EPUB Studio - Instalador y actualizador")]
-[assembly:AssemblyVersion("3.0.0.5")]
+[assembly:AssemblyVersion("3.0.0.6")]
 static class Installer {
     public static readonly string InstallDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Atreyu EPUB Studio");
-    const string Version="3.0.0 RC5";
+    const string Version="3.0.0 RC6";
     static string Hash(string path){using(var s=File.OpenRead(path))using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(s)).Replace("-","").ToLowerInvariant();}
     public static void Extract(string dest){
         Directory.CreateDirectory(dest);

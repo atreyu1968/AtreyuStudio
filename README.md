@@ -1,4 +1,4 @@
-# Atreyu EPUB Studio 3.0 — Creative & Editorial Suite (RC5)
+# Atreyu EPUB Studio 3.0 — Creative & Editorial Suite (RC6)
 Candidato de desarrollo, no versión estable. Bases reales recuperadas: escritorio 2.2.1 y cPanel 1.6.3 con parches 1.6.4, 1.6.5 y 1.6.7.
 
 ## Compilación y actualización
@@ -8,7 +8,7 @@ Candidato de desarrollo, no versión estable. Bases reales recuperadas: escritor
 - Para cPanel con shell y Python 3.11+: extrae el artefacto web y conserva el ZIP interior. Cierra sesiones y desactiva el uso compartido; revisa copias y permisos. Ejecuta `python3 scripts/update-web.py paquete.zip /ruta/sitio /ruta/privada/copias --sha256 HASH_VERIFICADO` para comprobar; añade `--apply` sólo tras verificar el hash obtenido separadamente de GitHub. Preserva storage, montaje Drive, configuración personalizada y credenciales. No sustituir .htaccess ni configuración de seguridad personalizados sin revisión. Requiere PHP 8 con zip, mbstring y cURL para API.
 - Las bibliotecas se guardan en la ruta previa y las nuevas novelas en una clave aditiva creative_projects del catálogo JSON. Evita abrir versiones diferentes sobre la misma biblioteca y no edites simultáneamente desde Drive. No se incluye ninguna biblioteca, clave ni original privado.
 
-## Funcionalidad RC5
+## Funcionalidad RC6
 37 prompts, ficha narrativa, escritura de capítulos secuenciales, bloques API con extracción de citas, evidencia literal, contexto inmediato y recuperación léxica ponderada y búsqueda semántica local opcional mediante embeddings de Ollama (requiere modelo local instalado), registro de memoria, versiones de capítulos, aprobación humana, banco de benchmark manual, consola API con nueve proveedores, presupuesto máximo de 5 EUR y objetivo 3 EUR, integración con los generadores EPUB/PDF existentes. La API ofrece una reserva según tarifas máximas manualmente confirmadas; no garantiza facturación exacta ni presupuestos del proveedor. Las claves no se persisten, pueden proceder de variables ATREYU_API_PROVEEDOR. En web, los proveedores locales sólo están permitidos si ATREYU_ENABLE_LOCAL_AI=1. No se efectúan llamadas API de pago en las pruebas.
 
 ### Cambios RC2
@@ -44,7 +44,7 @@ RC1 compiló Windows, superó extracción, pruebas HTTP y navegador. RC2 añade 
 - Mantiene la instalación anterior como copia y revierte si no puede activar la nueva. La biblioteca y su ubicación no se cambian.
 - Pruebas automatizadas con bloqueo real de directorio Windows, bloqueo persistente, liberación retardada y nueva instalación.
 
-## Exportar una edición Kindle guardada
+## RC6 — Exportar una edición Kindle guardada
 
 En **Historial**, elige la fila KDP correcta y pulsa **EPUB con portada / AZW3**. También aparece al finalizar la generación. Elige la portada frontal del paquete de impresión de esa edición (en su defecto, la del proyecto) o selecciona una imagen. Las portadas guardadas deben ser JPG o PNG. Para WebP usa **Elegir otra imagen**, que convierte a PNG en el navegador. El límite es de 20 MB tras la conversión y 50 megapíxeles, sujeto a los límites de PHP. Para AZW3 puedes omitir la portada personalizada o convertir directamente una edición final.
 

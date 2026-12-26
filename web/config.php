@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 const APP_NAME = 'Atreyu EPUB Studio';
-const APP_VERSION = '3.0.0-rc5-cpanel';
+const APP_VERSION = '3.0.0-rc6-cpanel';
 require_once __DIR__.'/SharedLibrary.php';
 define('LIBRARY_BASE',web_shared_root());
 define('STORAGE_DIR',LIBRARY_BASE.'/storage');
